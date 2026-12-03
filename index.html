@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ht5pG47OtQ5BScPz3IR1m3r7V9NjLvizC7B+5xvRmBE='; style-src 'sha256-KVXevqbIdSPCn6Pn/3mimApnCQcN3Nbyl3N7XfJCC5c='; img-src 'self' data: blob:; connect-src https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RrIsWrZ6CjHFNNZIqqglOQ2gAohaXALZJi7yIYSI3yM='; style-src 'sha256-yigWRiDwOkqZZLQNltlAEmaf6nawDNG6kDCW5MT0G34='; img-src 'self' data: blob:; connect-src https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -279,7 +279,7 @@ tr.done-row td{opacity:.55}tr.done-row td:nth-child(2){text-decoration:line-thro
 @media(max-width:940px){.grid2{grid-template-columns:1fr}nav.side{width:206px}}
 .tabbar,.nav-backdrop,.nav-sheet-head,.show-sm{display:none}
 @media(max-width:720px){
-:root{--top:56px;--tabbar:calc(62px + env(safe-area-inset-bottom))}
+:root{--top:56px;--sab:max(6px,calc(env(safe-area-inset-bottom) - 16px));--tabbar:calc(60px + var(--sab))}
 .top{padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top));gap:6px;min-height:0;flex-wrap:wrap}
 .brandlogo{height:40px}
 .top-right{gap:6px;margin-left:auto}
@@ -304,7 +304,7 @@ nav.side a .ic{width:21px;height:21px}
 nav.side a .nav-badge{position:absolute;top:6px;right:6px;margin:0}
 .nav-sep{display:none}
 @keyframes sheetUp{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
-.tabbar{display:flex;position:fixed;z-index:46;left:0;right:0;bottom:0;height:var(--tabbar);padding:4px 4px env(safe-area-inset-bottom);background:var(--topbg);border-top:1px solid var(--line)}
+.tabbar{display:flex;position:fixed;z-index:46;left:0;right:0;bottom:0;height:var(--tabbar);padding:4px 4px var(--sab);background:var(--topbg);border-top:1px solid var(--line)}
 body.gated .tabbar,body.printing .tabbar{display:none}
 .tabbar a,.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;background:none;border:0;border-radius:12px;color:var(--muted);font:600 11px/1.1 inherit;text-decoration:none;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tabbar .ic{width:23px;height:23px}
@@ -424,6 +424,50 @@ body>.stagebar,body>.top{flex:none}
 .top{position:relative}
 body>.layout,body>.gate{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 }
+
+/* ===================== Farbschema „Glas“ =====================
+   Durchscheinende, unscharf hinterlegte Flächen mit Lichtkante auf einem farbigen Verlauf.
+   Unschärfe (backdrop-filter) nur auf großen Flächen – Listeneinträge bleiben leicht, damit es auf dem Handy flüssig bleibt. */
+[data-theme=glas]{--bg:#0a0f1f;--bg2:rgba(255,255,255,.05);--panel:rgba(255,255,255,.075);--panel2:rgba(255,255,255,.085);--line:rgba(255,255,255,.13);--line2:rgba(255,255,255,.22);--gold:#8fd0ff;--gold2:#b8e2ff;--text:#f5f8ff;--muted:#bcc7dd;--topbg:rgba(14,18,36,.5);--field:rgba(4,8,20,.38);--on-accent:#04121f;--ring:rgba(143,208,255,.32);--photo:rgba(0,0,0,.3);--backdrop:rgba(4,6,16,.38);--shadow:0 16px 40px rgba(0,0,0,.38);--radius:22px;--glass-hi:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.06);--glass-blur:blur(22px) saturate(175%)}
+[data-theme=glas] body{background:radial-gradient(60vmax 50vmax at 8% 4%,rgba(88,101,242,.55),transparent 60%),radial-gradient(55vmax 45vmax at 95% 18%,rgba(0,190,200,.42),transparent 62%),radial-gradient(60vmax 55vmax at 70% 100%,rgba(236,72,153,.36),transparent 60%),radial-gradient(50vmax 40vmax at 0% 90%,rgba(245,158,11,.22),transparent 60%),#0a0f1f;background-attachment:fixed}
+[data-theme=glas] .card,[data-theme=glas] .metric,[data-theme=glas] dialog,[data-theme=glas] .gate-card,[data-theme=glas] nav.side{background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 55%,rgba(255,255,255,.07));-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid rgba(255,255,255,.17);box-shadow:var(--glass-hi),0 10px 30px rgba(0,0,0,.22)}
+[data-theme=glas] .top{background:var(--topbg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-bottom:1px solid rgba(255,255,255,.12);box-shadow:inset 0 -1px 0 rgba(255,255,255,.04)}
+[data-theme=glas] .item,[data-theme=glas] .chip,[data-theme=glas] table.stack tr{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+[data-theme=glas] a.item:hover,[data-theme=glas] .metric:hover{border-color:rgba(184,226,255,.55)}
+[data-theme=glas] .btn{border-radius:14px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+[data-theme=glas] .btn:hover{background:rgba(255,255,255,.16)}
+[data-theme=glas] .btn.ghost{background:rgba(255,255,255,.04)}
+[data-theme=glas] .btn.primary{background:linear-gradient(180deg,#b9e3ff,#7cc4ff);border-color:rgba(255,255,255,.55);color:var(--on-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 6px 18px rgba(124,196,255,.3)}
+[data-theme=glas] .btn.primary:hover{background:linear-gradient(180deg,#d2edff,#94cfff)}
+[data-theme=glas] .btn.danger{background:rgba(239,107,107,.22);border-color:rgba(239,107,107,.5)}
+[data-theme=glas] input,[data-theme=glas] select,[data-theme=glas] textarea{border-radius:12px;border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+[data-theme=glas] select option{background:#141a30;color:#f5f8ff}
+[data-theme=glas] .badge{background:rgba(255,255,255,.14);color:#e6edfa}
+[data-theme=glas] .toast{-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);background:rgba(30,80,60,.55);border-color:rgba(120,230,180,.35)}
+[data-theme=glas] .toast.error{background:rgba(120,30,40,.6)}
+[data-theme=glas] .toast.info{background:rgba(30,60,110,.6)}
+[data-theme=glas] .otabs a.active{background:rgba(255,255,255,.1)}
+[data-theme=glas] nav.side a.active{color:var(--text);background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+[data-theme=glas] dialog::backdrop{background:rgba(4,6,16,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+[data-theme=glas] .setup-choice{background:rgba(255,255,255,.06)}
+.tp-glas{background:linear-gradient(135deg,#5865f2,#00bec8 55%,#ec4899)}.tp-glas .h{background:rgba(255,255,255,.25)}.tp-glas .s{background:rgba(255,255,255,.14)}.tp-glas .s::before,.tp-glas .m::after{background:#b8e2ff}.tp-glas .m{background:transparent}.tp-glas .m::before{background:rgba(255,255,255,.3);border:1px solid rgba(255,255,255,.5)}
+@media screen and (max-width:720px){
+/* schwebende Leiste unten und schwebendes Menü */
+[data-theme=glas]{--tabbar:calc(64px + var(--sab) + 6px)}
+[data-theme=glas] .tabbar{left:10px;right:10px;bottom:var(--sab);height:64px;padding:5px;border-radius:32px;background:rgba(18,22,42,.66);-webkit-backdrop-filter:blur(26px) saturate(185%);backdrop-filter:blur(26px) saturate(185%);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(255,255,255,.06),0 12px 34px rgba(0,0,0,.4)}
+[data-theme=glas] .tabbar a,[data-theme=glas] .tabbar button{border-radius:26px}
+[data-theme=glas] .tabbar .active{background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+[data-theme=glas] .tabbar .active .ic{background:none;padding:0;width:23px;height:23px}
+[data-theme=glas] body.nav-open nav.side{background:linear-gradient(135deg,rgba(40,48,86,.82),rgba(18,22,44,.86));left:10px;right:10px;bottom:calc(var(--tabbar) + 4px);border-radius:28px;border:1px solid rgba(255,255,255,.2)}
+[data-theme=glas] nav.side a{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);border-radius:18px}
+[data-theme=glas] .top{border-bottom:0}
+[data-theme=glas] dialog{border-radius:28px 28px 0 0}
+[data-theme=glas] .card{border-radius:22px}
+}
+@media (prefers-reduced-transparency:reduce){
+[data-theme=glas]{--panel:#1a2036;--panel2:#20273f;--topbg:#141a30}
+[data-theme=glas] .card,[data-theme=glas] .metric,[data-theme=glas] dialog,[data-theme=glas] nav.side,[data-theme=glas] .tabbar,[data-theme=glas] .top{background:#1a2036;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 </style>
 </head>
 <body class="gated">
@@ -445,7 +489,7 @@ body>.layout,body>.gate{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hi
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.3', build: '2026-12-03', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.1.0', build: '2026-12-03', stage: '' });
 // Herstellerangaben (CRA Anhang II) – vor Veröffentlichung ausfüllen:
 const VENDOR = Object.freeze({
   name: '[Hersteller eintragen]',
@@ -2741,9 +2785,10 @@ const THEMES = [
   ['hell', 'Hell', 'Gut lesbar bei Tageslicht und im Büro'],
   ['blau', 'Nachtblau', 'Dunkles Blau mit Türkis-Akzent'],
   ['orange', 'Anthrazit Signal', 'Werkstatt-Look mit Signalorange'],
+  ['glas', 'Glas', 'Durchscheinende Flächen auf farbigem Hintergrund'],
   ['auto', 'Automatisch', 'Hell oder Dunkel wie das Gerät']
 ];
-const THEME_META = { gold: '#0f151c', hell: '#121a22', blau: '#09101f', orange: '#111214' };
+const THEME_META = { gold: '#0f151c', hell: '#121a22', blau: '#09101f', orange: '#111214', glas: '#0b1020' };
 const lightQuery = matchMedia('(prefers-color-scheme: light)');
 function themeChoice() { let v = null; try { v = localStorage.getItem(THEME_KEY); } catch { /* Speicher nicht verfügbar */ } return THEMES.some(t => t[0] === v) ? v : 'gold'; }
 function applyTheme() {
