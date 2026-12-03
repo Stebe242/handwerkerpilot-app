@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-itR8s8GKhTHnUHC1iSuIDylmQvAlxKIfSiHh6BCP70g='; style-src 'sha256-r40dFw0VYr5F4B9JRgVVZfoX9HgN+URMwiYpaDjSfk4='; img-src 'self' data: blob:; connect-src https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ht5pG47OtQ5BScPz3IR1m3r7V9NjLvizC7B+5xvRmBE='; style-src 'sha256-KVXevqbIdSPCn6Pn/3mimApnCQcN3Nbyl3N7XfJCC5c='; img-src 'self' data: blob:; connect-src https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -414,6 +414,16 @@ body.printing{background:#fff;color:#111}
 textarea.mono{font:13px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;word-break:break-all}
 [data-theme=hell] .setup-choice{background:#f4f6f9}
 @media print{.rcode{border-color:#000;color:#000}}
+
+/* Handy: feste App-Hülle – nur der Inhaltsbereich scrollt, das Dokument selbst nie.
+   Verhindert, dass iOS (installierte App im Vollbild) die ganze Seite verschoben stehen lässt. */
+@media screen and (max-width:720px){
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh}
+body>.stagebar,body>.top{flex:none}
+.top{position:relative}
+body>.layout,body>.gate{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+}
 </style>
 </head>
 <body class="gated">
@@ -435,7 +445,7 @@ textarea.mono{font:13px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;word-
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.2', build: '2026-12-03', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.3', build: '2026-12-03', stage: '' });
 // Herstellerangaben (CRA Anhang II) – vor Veröffentlichung ausfüllen:
 const VENDOR = Object.freeze({
   name: '[Hersteller eintragen]',
@@ -913,7 +923,7 @@ function renderSaveAlert() {
 }
 const go = h => { if (location.hash === h) renderView(); else location.hash = h; };
 function closeNav(keepSearch) { document.body.classList.remove('nav-open'); if (keepSearch) return; document.body.classList.remove('search-open'); const b = $('#search-btn'); if (b) b.setAttribute('aria-expanded', 'false'); }
-window.addEventListener('hashchange', () => { closeNav(parseHash().name === 'search'); renderView(); const v = $('#view'); if (v && !TOUCH()) v.focus({ preventScroll: true }); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { closeNav(parseHash().name === 'search'); renderView(); const v = $('#view'); if (v && !TOUCH()) v.focus({ preventScroll: true }); scrollToTop(); });
 
 // ===================== Ereignisse (zentral, ohne Inline-Handler) =====================
 const ACTIONS = {}, CHANGES = {}, INPUTS = {}, FORMS = {};
@@ -969,14 +979,21 @@ function csv(rows) {
 const TOUCH = () => matchMedia('(hover: none)').matches;
 // iOS (v. a. als installierte App im Vollbild) lässt die Seite nach Tastatur/Fokus manchmal verschoben stehen.
 // Hier wird die Ansicht nach Menü, Dialog oder Eingabe wieder an die richtige Stelle gesetzt.
+const shellScroll = () => getComputedStyle(document.documentElement).overflowY === 'hidden';
+function scrollToTop() {
+  window.scrollTo(0, 0);
+  for (const el of document.querySelectorAll('body>.layout,body>.gate')) el.scrollTop = 0;
+}
 function fixViewport() {
   setTimeout(() => {
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return;
+    if (shellScroll()) { if (window.scrollY || window.scrollX || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } return; }
     const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    const y = Math.min(Math.max(0, window.scrollY), max);
-    window.scrollTo(window.scrollX, y);
-    if (window.visualViewport && window.visualViewport.offsetTop > 0 && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) window.scrollTo(0, y);
+    window.scrollTo(window.scrollX, Math.min(Math.max(0, window.scrollY), max));
   }, 120);
 }
+// Bei fester Hülle darf das Dokument nie verschoben sein – falls iOS es doch tut, sofort zurück.
+window.addEventListener('scroll', () => { if (shellScroll() && window.scrollY && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) fixViewport(); }, { passive: true });
 document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) fixViewport(); });
 window.addEventListener('orientationchange', fixViewport);
 if (window.visualViewport) { let lastH = window.visualViewport.height; window.visualViewport.addEventListener('resize', () => { const h = window.visualViewport.height; if (h > lastH + 80) fixViewport(); lastH = h; }); }
