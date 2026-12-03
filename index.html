@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RrIsWrZ6CjHFNNZIqqglOQ2gAohaXALZJi7yIYSI3yM='; style-src 'sha256-yigWRiDwOkqZZLQNltlAEmaf6nawDNG6kDCW5MT0G34='; img-src 'self' data: blob:; connect-src https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RZVWzGza6j3wWOKxvkYH5SrS2hVRI3dLrrXvy4KCQiE='; style-src 'sha256-6tavx28vAmYjlw1zZyyn3VqwsIMAhI8CNiRCWGcoZ8I='; img-src 'self' data: blob:; connect-src https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -309,7 +309,16 @@ body.gated .tabbar,body.printing .tabbar{display:none}
 .tabbar a,.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;background:none;border:0;border-radius:12px;color:var(--muted);font:600 11px/1.1 inherit;text-decoration:none;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tabbar .ic{width:23px;height:23px}
 .tabbar .active{color:var(--gold)}
-.tabbar .active .ic{background:rgba(212,175,55,.16);border-radius:12px;padding:3px 12px;width:47px;height:29px;box-sizing:border-box}
+.tab-items{position:relative;z-index:1;display:flex;flex:1;min-width:0}
+.tabbar{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tab-ind{position:absolute;left:0;top:0;z-index:0;opacity:0;pointer-events:none;border-radius:14px;background:rgba(212,175,55,.15);background:color-mix(in srgb,var(--gold) 16%,transparent);transform:translate3d(var(--x,0),var(--y,0),0) scale(var(--s,1));transition:opacity .2s}
+.tabbar.has-ind .tab-ind{opacity:1}
+.tabbar.ind-ready .tab-ind{transition:transform .42s cubic-bezier(.3,1.35,.45,1),width .3s,opacity .2s,background .2s,box-shadow .2s}
+.tabbar.pressing .tab-ind{--s:1.06}
+.tabbar.dragging .tab-ind{--s:1.12;transition:transform .09s ease-out,width .3s,opacity .2s,background .2s,box-shadow .2s}
+.tabbar.dragging a.active:not(.hover),.tabbar.dragging button.active:not(.hover){color:var(--muted)}
+.tabbar .hover{color:var(--gold)}
+.tabbar a,.tabbar button{touch-action:none;-webkit-user-drag:none}
 .tab-badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 6px}
 main{padding:16px 12px calc(var(--tabbar) + 24px)}
 #toasts{left:12px;right:12px;bottom:calc(var(--tabbar) + 10px);max-width:none}
@@ -468,6 +477,21 @@ body>.layout,body>.gate{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hi
 [data-theme=glas]{--panel:#1a2036;--panel2:#20273f;--topbg:#141a30}
 [data-theme=glas] .card,[data-theme=glas] .metric,[data-theme=glas] dialog,[data-theme=glas] nav.side,[data-theme=glas] .tabbar,[data-theme=glas] .top{background:#1a2036;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* Glas wie iOS: klar, stark aufgehellt, Lichtkante, Blase als Linse */
+@media screen and (max-width:720px){
+[data-theme=glas] .tabbar{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05)),rgba(16,20,40,.4);-webkit-backdrop-filter:blur(18px) saturate(200%) brightness(1.08);backdrop-filter:blur(18px) saturate(200%) brightness(1.08);border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 0 18px rgba(255,255,255,.05),0 14px 36px rgba(0,0,0,.42)}
+[data-theme=glas] .tabbar::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;background:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,.08) 35%,rgba(255,255,255,.04) 65%,rgba(255,255,255,.45));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+[data-theme=glas] .tabbar a,[data-theme=glas] .tabbar button{color:rgba(255,255,255,.78)}
+[data-theme=glas] .tabbar .active,[data-theme=glas] .tabbar .hover{background:none;box-shadow:none;color:#fff}
+[data-theme=glas] .tabbar.dragging a.active:not(.hover),[data-theme=glas] .tabbar.dragging button.active:not(.hover){color:rgba(255,255,255,.7)}
+[data-theme=glas] .tab-ind{border-radius:27px;background:radial-gradient(120% 90% at 30% 0%,rgba(255,255,255,.34),rgba(255,255,255,.1) 60%),rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 1px rgba(255,255,255,.18),inset 0 0 10px rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.25)}
+[data-theme=glas] .tabbar.pressing .tab-ind,[data-theme=glas] .tabbar.dragging .tab-ind{background:radial-gradient(120% 90% at 30% 0%,rgba(255,255,255,.45),rgba(255,255,255,.14) 60%),rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 3px rgba(255,255,255,.25),inset 0 0 16px rgba(255,255,255,.2),0 8px 24px rgba(0,0,0,.35)}
+[data-theme=glas] .tabbar.dragging .tab-ind{--s:1.22}
+[data-theme=glas] .tabbar.dragging .tab-items .hover .ic{transform:scale(1.12);transition:transform .15s}
+[data-theme=glas] .tab-badge{box-shadow:0 0 0 2px rgba(16,20,40,.6)}
+}
+@media (prefers-reduced-motion:reduce){.tabbar.ind-ready .tab-ind{transition:opacity .2s}}
 </style>
 </head>
 <body class="gated">
@@ -479,7 +503,7 @@ body>.layout,body>.gate{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hi
 </header>
 <div id="gate" class="gate"><div class="gate-card center"><div class="spinner"></div><p class="muted">HandwerkerPilot wird geladen …</p></div></div>
 <div class="layout"><nav class="side" id="nav" aria-label="Hauptnavigation"></nav><div class="nav-backdrop" data-act="nav-close"></div><main id="view" tabindex="-1"></main></div>
-<nav class="tabbar" id="tabbar" aria-label="Schnellnavigation"></nav>
+<nav class="tabbar" id="tabbar" aria-label="Schnellnavigation"><span class="tab-ind" aria-hidden="true"></span><div class="tab-items" id="tab-items"></div></nav>
 <dialog id="dlg"></dialog>
 <div id="toasts"></div>
 <div id="print"></div>
@@ -489,7 +513,7 @@ body>.layout,body>.gate{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hi
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.1.0', build: '2026-12-03', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.2.0', build: '2026-12-03', stage: '' });
 // Herstellerangaben (CRA Anhang II) – vor Veröffentlichung ausfüllen:
 const VENDOR = Object.freeze({
   name: '[Hersteller eintragen]',
@@ -915,8 +939,9 @@ function renderNav(active) {
   const backupWarn = backupDue();
   const TABS = [['dashboard', 'Start', 'home'], ['orders', 'Aufträge', 'clipboard'], ['times', 'Zeiten', 'clock'], ['tasks', 'Aufgaben', 'check']];
   const inTabs = TABS.some(t => t[0] === active), open = document.body.classList.contains('nav-open');
-  render('#tabbar', html`${TABS.map(([k, l, i]) => html`<a href="#/${k}" class="${k === active && !open ? 'active' : ''}" ${k === active ? raw('aria-current="page"') : ''}>${icon(i)}<span>${l}</span>${k === 'tasks' && over ? html`<span class="tab-badge">${over}</span>` : ''}</a>`)}
+  render('#tab-items', html`${TABS.map(([k, l, i]) => html`<a href="#/${k}" draggable="false" class="${k === active && !open ? 'active' : ''}" ${k === active ? raw('aria-current="page"') : ''}>${icon(i)}<span>${l}</span>${k === 'tasks' && over ? html`<span class="tab-badge">${over}</span>` : ''}</a>`)}
     <button type="button" class="${!inTabs || open ? 'active' : ''}" data-act="nav-more" aria-expanded="${open ? 'true' : 'false'}" aria-controls="nav">${icon('menu')}<span>Mehr</span>${backupWarn || followUps().length ? html`<span class="tab-badge">!</span>` : ''}</button>`);
+  placeTabInd();
   render('#nav', html`<div class="nav-sheet-head"><strong>Menü</strong><button type="button" class="icon-btn" data-act="nav-close" aria-label="Menü schließen">×</button></div>${navItems().map(n => n ? html`<a href="#/${n[0]}" data-nav="${n[0]}" class="${n[0] === active ? 'active' : ''}" ${n[0] === active ? raw('aria-current="page"') : ''}>${icon(n[2])}<span>${n[1]}</span>${n[0] === 'tasks' && over ? html`<span class="nav-badge" title="Überfällige Aufgaben">${over}</span>` : ''}${n[0] === 'offers' && followUps().length ? html`<span class="nav-badge" title="Angebote nachfassen">${followUps().length}</span>` : ''}${n[0] === 'backup' && backupWarn ? html`<span class="nav-badge" title="Backup fällig">!</span>` : ''}</a>` : raw('<div class="nav-sep" role="separator"></div>'))}`);
 }
 const TITLES = { dashboard: 'Dashboard', orders: 'Aufträge', order: 'Auftrag', sites: 'BaustellenPilot', customers: 'Kunden', customer: 'Kunde', tasks: 'Aufgaben', checklists: 'Checklisten', photos: 'Fotodokumentation', exports: 'Export & Druck', backup: 'Datensicherung', settings: 'Einstellungen', info: 'Info & Sicherheit', search: 'Suche', offers: 'Angebote', plan: 'Wochenplan', times: 'Zeiterfassung', catalog: 'Leistungen & Preise' };
@@ -1045,6 +1070,56 @@ ACTIONS['nav-more'] = () => { const open = !document.body.classList.contains('na
 ACTIONS['nav-close'] = () => { closeNav(); fixViewport(); renderNav(({ order: 'orders', customer: 'customers' })[parseHash().name] || parseHash().name); };
 ACTIONS['search-toggle'] = () => { const open = !document.body.classList.contains('search-open'); document.body.classList.remove('nav-open'); document.body.classList.toggle('search-open', open); $('#search-btn').setAttribute('aria-expanded', String(open)); if (open) $('#g-search').focus({ preventScroll: true }); else fixViewport(); };
 document.addEventListener('click', e => { if (e.target.closest('#nav a') && document.body.classList.contains('nav-open')) closeNav(); });
+
+// ===================== Leiste unten: Glas-Blase, Wischen zwischen den Bereichen =====================
+// Antippen wie gewohnt. Finger auf die Leiste legen und seitlich ziehen: Die Blase folgt dem Finger,
+// beim Loslassen öffnet sich der Bereich darunter.
+const tabItems = () => [...document.querySelectorAll('#tab-items > a, #tab-items > button')];
+function tabAt(x) { let best = null, d = Infinity; for (const it of tabItems()) { const r = it.getBoundingClientRect(), c = Math.abs(r.left + r.width / 2 - x); if (c < d) { d = c; best = it; } } return best; }
+function moveTabInd(it, cx) {
+  const bar = $('#tabbar'), ind = bar && bar.querySelector('.tab-ind'); if (!ind || !it) return;
+  const br = bar.getBoundingClientRect(), r = it.getBoundingClientRect(); if (!r.width) return;
+  let x = r.left - br.left;
+  if (cx != null) x = Math.max(4, Math.min(br.width - r.width - 4, cx - br.left - r.width / 2));
+  ind.style.width = r.width + 'px'; ind.style.height = r.height + 'px';
+  ind.style.setProperty('--x', x + 'px'); ind.style.setProperty('--y', (r.top - br.top) + 'px');
+}
+function placeTabInd() {
+  const bar = $('#tabbar'); if (!bar) return;
+  const it = tabItems().find(i => i.classList.contains('active'));
+  bar.classList.toggle('has-ind', !!it);
+  if (it) requestAnimationFrame(() => { moveTabInd(it); if (!bar.classList.contains('ind-ready')) requestAnimationFrame(() => bar.classList.add('ind-ready')); });
+}
+(() => {
+  const bar = $('#tabbar'); if (!bar) return;
+  let drag = null, suppress = false;
+  const hover = t => tabItems().forEach(i => i.classList.toggle('hover', i === t));
+  bar.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    drag = { x0: e.clientX, id: e.pointerId, moved: false };
+    const t = tabAt(e.clientX); bar.classList.add('pressing', 'has-ind'); hover(t); moveTabInd(t);
+  });
+  bar.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved) { if (Math.abs(e.clientX - drag.x0) < 8) return; drag.moved = true; try { bar.setPointerCapture(e.pointerId); } catch { /* egal */ } bar.classList.add('dragging'); }
+    const t = tabAt(e.clientX); hover(t); moveTabInd(t, e.clientX);
+  });
+  const end = (e, cancel) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null; bar.classList.remove('dragging', 'pressing'); hover(null);
+    if (cancel || !d.moved) { if (cancel) placeTabInd(); else setTimeout(placeTabInd, 250); return; }
+    suppress = true; setTimeout(() => { suppress = false; }, 400);
+    const t = tabAt(e.clientX); if (!t) return placeTabInd();
+    if (t.tagName === 'A') { const h = t.getAttribute('href'); if (location.hash !== h) { moveTabInd(t); location.hash = h; } else { if (document.body.classList.contains('nav-open')) ACTIONS['nav-close'](); placeTabInd(); } }
+    else { moveTabInd(t); ACTIONS['nav-more'](); }
+  };
+  bar.addEventListener('dragstart', e => e.preventDefault());
+  bar.addEventListener('contextmenu', e => e.preventDefault());
+  bar.addEventListener('pointerup', e => end(e, false));
+  bar.addEventListener('pointercancel', e => end(e, true));
+  bar.addEventListener('click', e => { if (suppress) { e.preventDefault(); e.stopPropagation(); suppress = false; } }, true);
+  window.addEventListener('resize', placeTabInd);
+})();
 
 // ---- 03_views.js ----
 // ===================== Bausteine =====================
