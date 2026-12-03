@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-V4b2gOiDasTcyj/Qo/JPS0/wXGKpv7frDqLLiXtUpYo='; style-src 'sha256-8mWjhdFmmwYKvz/nTDK1IKBu2/5Y1+ecTys8AGRV2yw='; img-src 'self' data: blob:; connect-src https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-itR8s8GKhTHnUHC1iSuIDylmQvAlxKIfSiHh6BCP70g='; style-src 'sha256-r40dFw0VYr5F4B9JRgVVZfoX9HgN+URMwiYpaDjSfk4='; img-src 'self' data: blob:; connect-src https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -15,7 +15,7 @@
 <title>HandwerkerPilot</title>
 <style>:root{--bg:#0f151c;--bg2:#121a22;--panel:#18222c;--panel2:#1f2b37;--line:#2c3a47;--line2:#3a4a59;--gold:#d4af37;--gold2:#e6c65a;--text:#f2f5f8;--muted:#a3b3c2;--green:#41b883;--red:#ef6b6b;--orange:#f0a64b;--radius:14px;--shadow:0 12px 32px rgba(0,0,0,.4);--top:78px;--topbg:#0d1319;--field:#0d141a;--on-accent:#16130a;--ring:rgba(212,175,55,.2);--photo:#0b1015;--backdrop:rgba(5,8,12,.72)}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
 a{color:var(--gold)}a:hover{color:var(--gold2)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -296,9 +296,9 @@ body.search-open #search-btn{border-color:var(--gold);color:var(--gold)}
 .timer-chip{padding:5px 9px;font-size:12px;max-width:44vw;overflow:hidden;text-overflow:ellipsis}
 .layout{display:block;min-height:0}
 nav.side{display:none}
-body.nav-open nav.side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start;position:fixed;z-index:45;left:0;right:0;bottom:var(--tabbar);top:auto;width:auto;height:auto;max-height:calc(100dvh - var(--tabbar) - 70px);overflow:auto;padding:10px 10px 14px;border:0;border-top:1px solid var(--line2);border-radius:18px 18px 0 0;background:var(--bg2);box-shadow:0 -12px 40px rgba(0,0,0,.45);animation:sheetUp .18s ease-out}
+body.nav-open nav.side{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start;position:fixed;z-index:45;left:0;right:0;bottom:var(--tabbar);top:auto;width:auto;height:auto;max-height:calc(100dvh - var(--tabbar) - 70px);overflow:auto;padding:10px 10px 14px;border:0;border-top:1px solid var(--line2);border-radius:18px 18px 0 0;background:var(--bg2);box-shadow:0 -12px 40px rgba(0,0,0,.45);animation:sheetUp .18s ease-out}
 body.nav-open .nav-sheet-head{display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;padding:2px 4px 4px}
-body.nav-open .nav-backdrop{display:block;position:fixed;inset:0;bottom:var(--tabbar);z-index:44;background:var(--backdrop)}
+body.nav-open .nav-backdrop{touch-action:none;display:block;position:fixed;inset:0;bottom:var(--tabbar);z-index:44;background:var(--backdrop)}
 nav.side a{flex-direction:column;justify-content:center;gap:5px;font-size:12px;line-height:1.2;padding:10px 4px;margin:0;min-height:74px;text-align:center;border:1px solid var(--line);background:var(--panel);position:relative}
 nav.side a .ic{width:21px;height:21px}
 nav.side a .nav-badge{position:absolute;top:6px;right:6px;margin:0}
@@ -340,7 +340,7 @@ input,select,textarea{font-size:16px}
 dialog,dialog.wide{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0;border-radius:18px 18px 0 0;border-left:0;border-right:0;border-bottom:0}
 .dlg-form{max-height:94dvh}
 .dlg-head{padding:12px 14px 12px 18px}
-.dlg-body{padding:16px 18px}
+.dlg-body{padding:16px 18px;overscroll-behavior:contain}
 .dlg-foot{padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
 .dlg-foot .btn{flex:1 1 0}
 .dlg-form .form-error{margin:0 18px 12px}
@@ -435,7 +435,7 @@ textarea.mono{font:13px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;word-
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.1', build: '2026-12-03', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.2', build: '2026-12-03', stage: '' });
 // Herstellerangaben (CRA Anhang II) – vor Veröffentlichung ausfüllen:
 const VENDOR = Object.freeze({
   name: '[Hersteller eintragen]',
@@ -776,10 +776,11 @@ const dlg = $('#dlg'); let dlgResolve = null, dlgReturnFocus = null;
 function closeDlg(v) {
   const r = dlgResolve; dlgResolve = null;
   if (dlg.open) dlg.close();
-  if (dlgReturnFocus && document.contains(dlgReturnFocus)) dlgReturnFocus.focus({ preventScroll: true });
+  if (dlgReturnFocus && document.contains(dlgReturnFocus) && !TOUCH()) dlgReturnFocus.focus({ preventScroll: true });
+  fixViewport();
   if (r) r(v);
 }
-dlg.addEventListener('close', () => { if (dlgResolve) { const r = dlgResolve; dlgResolve = null; r(null); } });
+dlg.addEventListener('close', () => { fixViewport(); if (dlgResolve) { const r = dlgResolve; dlgResolve = null; r(null); } });
 // modal(): rendert ein Formular im Dialog. validate(data, form) darf werfen (Fehlertext wird angezeigt) oder ein Ergebnis liefern.
 function modal({ title, body, submit = 'Speichern', cancel = 'Abbrechen', danger = false, wide = false, validate, noFooter = false }) {
   if (dlgResolve) closeDlg(null);
@@ -812,7 +813,7 @@ function modal({ title, body, submit = 'Speichern', cancel = 'Abbrechen', danger
     dlg.querySelectorAll('[data-dlg-cancel]').forEach(b => b.addEventListener('click', () => closeDlg(null)));
     dlg.showModal();
     const first = form.querySelector('.dlg-body input:not([type=hidden]):not([type=checkbox]),.dlg-body select,.dlg-body textarea') || form.querySelector('button[type=submit]') || form.querySelector('button');
-    if (first) first.focus();
+    if (first && !TOUCH()) first.focus(); else if (first) form.querySelector('.dlg-body').scrollTop = 0;
   });
 }
 async function confirmDlg({ title, message, confirm = 'Löschen', danger = true, requireText = '', extra = '' }) {
@@ -912,7 +913,7 @@ function renderSaveAlert() {
 }
 const go = h => { if (location.hash === h) renderView(); else location.hash = h; };
 function closeNav(keepSearch) { document.body.classList.remove('nav-open'); if (keepSearch) return; document.body.classList.remove('search-open'); const b = $('#search-btn'); if (b) b.setAttribute('aria-expanded', 'false'); }
-window.addEventListener('hashchange', () => { closeNav(parseHash().name === 'search'); renderView(); const v = $('#view'); if (v) v.focus({ preventScroll: true }); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { closeNav(parseHash().name === 'search'); renderView(); const v = $('#view'); if (v && !TOUCH()) v.focus({ preventScroll: true }); window.scrollTo(0, 0); });
 
 // ===================== Ereignisse (zentral, ohne Inline-Handler) =====================
 const ACTIONS = {}, CHANGES = {}, INPUTS = {}, FORMS = {};
@@ -964,9 +965,24 @@ function csv(rows) {
 }
 
 // ===================== Mobile Navigation =====================
-ACTIONS['nav-more'] = () => { const open = !document.body.classList.contains('nav-open'); closeNav(); document.body.classList.toggle('nav-open', open); renderNav(({ order: 'orders', customer: 'customers' })[parseHash().name] || parseHash().name); if (open) { const a = $('#nav a.active') || $('#nav a'); if (a) a.focus({ preventScroll: true }); } };
-ACTIONS['nav-close'] = () => { closeNav(); renderNav(({ order: 'orders', customer: 'customers' })[parseHash().name] || parseHash().name); };
-ACTIONS['search-toggle'] = () => { const open = !document.body.classList.contains('search-open'); document.body.classList.remove('nav-open'); document.body.classList.toggle('search-open', open); $('#search-btn').setAttribute('aria-expanded', String(open)); if (open) $('#g-search').focus(); };
+// Touch-Geräte: kein automatischer Fokus (iOS verschiebt sonst die Seite)
+const TOUCH = () => matchMedia('(hover: none)').matches;
+// iOS (v. a. als installierte App im Vollbild) lässt die Seite nach Tastatur/Fokus manchmal verschoben stehen.
+// Hier wird die Ansicht nach Menü, Dialog oder Eingabe wieder an die richtige Stelle gesetzt.
+function fixViewport() {
+  setTimeout(() => {
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const y = Math.min(Math.max(0, window.scrollY), max);
+    window.scrollTo(window.scrollX, y);
+    if (window.visualViewport && window.visualViewport.offsetTop > 0 && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) window.scrollTo(0, y);
+  }, 120);
+}
+document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) fixViewport(); });
+window.addEventListener('orientationchange', fixViewport);
+if (window.visualViewport) { let lastH = window.visualViewport.height; window.visualViewport.addEventListener('resize', () => { const h = window.visualViewport.height; if (h > lastH + 80) fixViewport(); lastH = h; }); }
+ACTIONS['nav-more'] = () => { const open = !document.body.classList.contains('nav-open'); closeNav(); document.body.classList.toggle('nav-open', open); renderNav(({ order: 'orders', customer: 'customers' })[parseHash().name] || parseHash().name); if (open && !TOUCH()) { const a = $('#nav a.active') || $('#nav a'); if (a) a.focus({ preventScroll: true }); } if (!open) fixViewport(); };
+ACTIONS['nav-close'] = () => { closeNav(); fixViewport(); renderNav(({ order: 'orders', customer: 'customers' })[parseHash().name] || parseHash().name); };
+ACTIONS['search-toggle'] = () => { const open = !document.body.classList.contains('search-open'); document.body.classList.remove('nav-open'); document.body.classList.toggle('search-open', open); $('#search-btn').setAttribute('aria-expanded', String(open)); if (open) $('#g-search').focus({ preventScroll: true }); else fixViewport(); };
 document.addEventListener('click', e => { if (e.target.closest('#nav a') && document.body.classList.contains('nav-open')) closeNav(); });
 
 // ---- 03_views.js ----
