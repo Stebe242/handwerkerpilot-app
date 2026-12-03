@@ -1,0 +1,30 @@
+{
+  "name": "HandwerkerPilot",
+  "short_name": "HandwerkerPilot",
+  "description": "Aufträge, Aufmaß, Angebote, Zeiten und Abnahmen für Handwerksbetriebe",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f151c",
+  "theme_color": "#0f151c",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
