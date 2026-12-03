@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+iKnXfPTVogeRjFQJjpX7+e03ZZBx1/xTB4m5JuKm6g='; style-src 'sha256-6tavx28vAmYjlw1zZyyn3VqwsIMAhI8CNiRCWGcoZ8I='; img-src 'self' data: blob:; connect-src https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+AmHNwRzE9GZZ0EDlMGYkSi9gMjAWArqinR5YkN/Jgs='; style-src 'sha256-RozxDiZzEU6DftvGo32xw1P7bph78gY6/et34t7yAlA='; img-src 'self' data: blob:; connect-src https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -276,7 +276,7 @@ tr.done-row td{opacity:.55}tr.done-row td:nth-child(2){text-decoration:line-thro
 .tp-auto{grid-template-columns:1fr 1fr;grid-template-rows:1fr}.tp-auto .h{grid-column:auto;background:linear-gradient(#121a22 0 14px,#f2f4f7 14px)}.tp-auto .s{background:linear-gradient(#0d1319 0 14px,#0f151c 14px)}.tp-auto .s::before,.tp-auto .m{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:1150px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:1fr 1fr}}
-@media(max-width:940px){.grid2{grid-template-columns:1fr}nav.side{width:206px}}
+@media(max-width:940px){.grid2{grid-template-columns:minmax(0,1fr)}nav.side{width:206px}}
 .tabbar,.nav-backdrop,.nav-sheet-head,.show-sm{display:none}
 @media(max-width:720px){
 :root{--top:56px;--sab:max(6px,calc(env(safe-area-inset-bottom) - 16px));--tabbar:calc(60px + var(--sab))}
@@ -492,6 +492,15 @@ body>.layout,body>.gate{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hi
 [data-theme=glas] .tab-badge{box-shadow:0 0 0 2px rgba(16,20,40,.6)}
 }
 @media (prefers-reduced-motion:reduce){.tabbar.ind-ready .tab-ind{transition:opacity .2s}}
+
+/* Handy: nichts darf seitlich über den Bildschirm hinausragen (kein ungewolltes Links-/Rechts-Scrollen) */
+@media screen and (max-width:720px){
+main#view{overflow-x:hidden;overflow-x:clip;max-width:100vw}
+.grid3,.fields,.metrics{min-width:0}
+.card,.grid2>*,.grid3>*{min-width:0}
+.card h2,.card-head h2{overflow-wrap:anywhere}
+table.stack td{overflow-wrap:anywhere}
+}
 </style>
 </head>
 <body class="gated">
@@ -513,7 +522,7 @@ body>.layout,body>.gate{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hi
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.0', build: '2026-12-03', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.1', build: '2026-12-03', stage: '' });
 // Herstellerangaben (CRA Anhang II) – vor Veröffentlichung ausfüllen:
 const VENDOR = Object.freeze({
   name: '[Hersteller eintragen]',
@@ -970,7 +979,7 @@ function rerender() {
 }
 // Tabellen auf dem Handy als Karten darstellen: jede Zelle erhält die Spaltenüberschrift als Beschriftung
 function stackTables(root) {
-  root.querySelectorAll('table.calc:not(.offer-table):not(.stack)').forEach(t => {
+  root.querySelectorAll('table.calc:not(.offer-table):not(.stack), .table-wrap > table:not(.offer-table):not(.stack)').forEach(t => {
     const heads = [...t.querySelectorAll('thead th')].map(th => th.innerText.replace(/\s+/g, ' ').trim());
     if (!heads.length) return;
     t.querySelectorAll('tbody tr, tfoot tr').forEach(tr => { let i = 0; for (const c of tr.children) { if (!c.dataset.l && heads[i]) c.dataset.l = heads[i]; i += c.colSpan || 1; } });
