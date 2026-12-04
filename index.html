@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CNM0Oul/k7JAdeug6I0tYVi5D7b9ysC6FJvT2IWCtsc='; style-src 'sha256-8UkDXGWEqnkHZuW5E+4LWHFhHu1lvfszTTwYGOwjpiU='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pJcxVFq0z1tvOkTGgulZMO9JMo6/CCwuEF0q4YW3RKw='; style-src 'sha256-loCKJFC/zjOk2AS5OXj/yVfekRopWVNhRsn/W2JEkv4='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -523,6 +523,18 @@ td.over10{color:var(--red);font-weight:700;box-shadow:inset 0 -2px 0 var(--red)}
 
 /* 1.0.4: Handy – im Team-Betrieb zeigt nur der Abgleich-Knopf den Status; der Speicherpunkt erscheint dort nur bei Fehlern */
 @media (max-width:720px){#cloud-chip:not(:empty)~#save-ind:not(.error){display:none}}
+
+/* 1.0.5: iPhone-App – meldet iOS eine zu kleine Fensterhöhe, wird alles Untere um diese Lücke (--gap) nach unten gesetzt */
+@media (max-width:720px){
+.tabbar{bottom:calc(0px - var(--gap,0px))}
+body.nav-open nav.side,body.nav-open .nav-backdrop{bottom:calc(var(--tabbar) - var(--gap,0px))}
+#toasts{bottom:calc(var(--tabbar) + 10px - var(--gap,0px))}
+dialog[open]{margin-bottom:calc(0px - var(--gap,0px))}
+[data-theme=glas] .tabbar{bottom:calc(var(--sab) - var(--gap,0px))}
+[data-theme=glas] body.nav-open nav.side{bottom:calc(var(--tabbar) + 4px - var(--gap,0px))}
+}
+/* 1.0.5: Handy – was iOS außerhalb der App-Hülle zeigt (unter der Statusleiste, ggf. unten), hat die Farbe von Kopf- und Fußleiste statt des Seitenhintergrunds */
+@media (max-width:720px){html{background:var(--topbg)}}
 </style>
 </head>
 <body class="gated">
@@ -545,7 +557,7 @@ td.over10{color:var(--red);font-weight:700;box-shadow:inset 0 -2px 0 var(--red)}
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.4', build: '2026-12-04', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.5', build: '2026-12-04', stage: '' });
 // Herstellerangaben (CRA Anhang II) – vor Veröffentlichung ausfüllen:
 const VENDOR = Object.freeze({
   name: '[Hersteller eintragen]',
@@ -1122,7 +1134,19 @@ document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.tes
 window.addEventListener('orientationchange', fixViewport);
 // iOS startet die installierte App gelegentlich mit verschobener Ansicht (Platz unter der Leiste), bis die Seite neu
 // aufgebaut wird. Deshalb beim Start, beim Zurückkehren in die App und bei Größenänderungen aktiv zurücksetzen.
+// iPhone/iPad als installierte App: iOS meldet beim Start (und nach einem Update-Neuladen) manchmal eine um die
+// Statusleiste zu kleine Fensterhöhe – dann bleibt unter der Leiste ein Rand. Die Bildschirmhöhe ist dagegen fest,
+// also wird die App-Hülle bei voller Breite direkt auf die Bildschirmhöhe gesetzt.
+function fitStandalone() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!ios || navigator.standalone !== true && !matchMedia('(display-mode: standalone)').matches) return;
+  const land = window.innerWidth > window.innerHeight, sw = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), sh = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+  const full = Math.abs(window.innerWidth - sw) <= 2 && window.innerHeight < sh - 1 && window.innerHeight > sh - 120;
+  document.body.style.bottom = full ? 'auto' : ''; document.body.style.height = full ? sh + 'px' : '';
+  document.documentElement.style.setProperty('--gap', full ? (sh - window.innerHeight) + 'px' : '0px');
+}
 function resetShell() {
+  fitStandalone();
   if (!shellScroll() || isField(document.activeElement)) return;
   window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
   if (typeof placeTabInd === 'function') placeTabInd();
