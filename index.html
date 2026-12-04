@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GAp3OV0aPFOvgevcENHNL85pSRScqHs+ksdhU2nfTKA='; style-src 'sha256-pYXRVpEMWuT5ehaEGIFl7G70G9ohcdAKh6Vc9lQXshQ='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NWDxSoo5RFirgWxrAKAjMfTMAjNba71r4Y2pxdtKg2s='; style-src 'sha256-pYXRVpEMWuT5ehaEGIFl7G70G9ohcdAKh6Vc9lQXshQ='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -692,7 +692,7 @@ body.previewing .tabbar{display:none}
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.14', build: '2026-12-04', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.15', build: '2026-12-04', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -4440,7 +4440,7 @@ ACTIONS['inv-new'] = async d => {
   if (kind === 'Schlussrechnung') inv.deductions = issuedPartials(o).map(p => { const c = invCalc(p); return { number: p.number, date: p.date, net: c.net, vat: c.vat }; });
   o.invoices.push(inv); ui.invOpen = inv.id;
   audit('Rechnungsentwurf angelegt', `${o.number} · ${kind}`); persist(); go(`#/order/${o.id}/rechnung`); rerender();
-  toast(`${kind} als Entwurf angelegt – prüfen und dann „Rechnung stellen“.`);
+  scrollToInv(inv.id); toast(`${kind} als Entwurf angelegt – prüfen und dann „Rechnung stellen“.`);
 };
 const findInv = d => { const o = ord(d.order); const inv = o && o.invoices.find(i => i.id === d.id); return [o, inv]; };
 const draftOnly = inv => { if (!inv || invIssued(inv)) throw new Error('Eine gestellte Rechnung kann nicht mehr geändert werden. Korrektur nur per Stornorechnung.'); };
@@ -4667,7 +4667,7 @@ function invCard(o, inv) {
     <p class="small muted">${fmtD(inv.date)}${invIssued(inv) && inv.kind !== 'Stornorechnung' ? ` · fällig ${fmtD(inv.dueDate)}` : ''} · ${eur(c.due)}${inv.cancelOf ? ` · storniert ${inv.cancelOf}` : ''}${inv.cancelledBy ? ` · storniert durch ${inv.cancelledBy}` : ''}${inv.sentAt ? ` · versendet ${fmtD(inv.sentAt.slice(0, 10))}` : ''}${inv.dunning.length ? ` · ${DUN_LABEL[inv.dunning[inv.dunning.length - 1].level]} ${fmtD(inv.dunning[inv.dunning.length - 1].date)}` : ''}</p>`;
   if (!invIssued(inv)) {
     const p = invProblems(o, inv);
-    return html`<section class="card">${head}
+    return html`<section class="card inv-card" id="inv-${inv.id}">${head}
     <div class="fields three"><div><label for="iv-d-${inv.id}">Rechnungsdatum</label><input id="iv-d-${inv.id}" type="date" value="${inv.date}" data-change="inv-field" data-order="${o.id}" data-id="${inv.id}" data-f="date"></div>
     <div><label for="iv-sf-${inv.id}">Leistung von</label><input id="iv-sf-${inv.id}" type="date" value="${inv.serviceFrom}" data-change="inv-field" data-order="${o.id}" data-id="${inv.id}" data-f="serviceFrom"></div>
     <div><label for="iv-st-${inv.id}">Leistung bis</label><input id="iv-st-${inv.id}" type="date" value="${inv.serviceTo}" data-change="inv-field" data-order="${o.id}" data-id="${inv.id}" data-f="serviceTo"></div>
@@ -4681,7 +4681,7 @@ function invCard(o, inv) {
     <div class="row-actions">${A('inv-issue', 'Rechnung stellen', 'check', 'primary')}${A('inv-print', 'Vorschau', 'printer')}${A('inv-del', 'Entwurf löschen', 'trash', 'ghost')}</div></section>`;
   }
   const can = inv.status === 'Gestellt' && inv.kind !== 'Stornorechnung';
-  return html`<section class="card">${head}
+  return html`<section class="card inv-card" id="inv-${inv.id}">${head}
   <div class="row-actions">${A('inv-print', 'Drucken / PDF', 'printer', 'primary')}${A('inv-xml', 'E-Rechnung (XRechnung)', 'download')}${can ? A('inv-pay', 'Zahlung erfassen', 'euro') : ''}${can && invOverdue(inv) ? A('inv-dun', inv.dunning.length ? 'Nächste Mahnstufe' : 'Zahlungserinnerung', 'alert') : ''}</div>
   <button class="btn small ghost" data-act="inv-open" data-id="${inv.id}" aria-expanded="${open}">${open ? 'Details ausblenden' : 'Details anzeigen'}</button>
   ${open ? html`${invSumBox(inv)}
@@ -4703,7 +4703,7 @@ function rechnungTpl(o) {
 }
 // „Leer“ = Rechnung ohne Positionen
 const _invNew = ACTIONS['inv-new'];
-ACTIONS['inv-new'] = d => d.kind === 'Leer' ? (() => { const o = ord(d.order); if (!o) return; const inv = newInvoice(o, 'Rechnung', []); o.invoices.push(inv); persist(); rerender(); ACTIONS['inv-item-add']({ order: o.id, id: inv.id }); })() : _invNew(d);
+ACTIONS['inv-new'] = d => d.kind === 'Leer' ? (() => { const o = ord(d.order); if (!o) return; const inv = newInvoice(o, 'Rechnung', [{ id: uid(), title: '', unit: 'Stk', qty: 1, price: 0 }]); o.invoices.push(inv); ui.invOpen = inv.id; audit('Rechnungsentwurf angelegt', `${o.number} · leer`); persist(); go(`#/order/${o.id}/rechnung`); rerender(); scrollToInv(inv.id); })() : _invNew(d);
 
 // ---------- Übersicht „Rechnungen“ ----------
 const INV_FILTERS = ['Alle', 'Entwurf', 'Offen', 'Überfällig', 'Bezahlt', 'Storniert'];
@@ -4716,7 +4716,7 @@ ROUTES.invoices = () => {
   const year = all.filter(x => invIssued(x.inv) && x.inv.date.startsWith(y)).reduce((s, x) => s + invCalc(x.inv).net, 0);
   const stat = (l, v, warn) => html`<div class="metric static ${warn ? 'warn' : ''}"><span class="metric-label">${l}</span><span class="metric-value">${v}</span></div>`;
   const cnt = k => all.filter(x => k === 'Alle' || (k === 'Offen' ? x.inv.status === 'Gestellt' && x.inv.kind !== 'Stornorechnung' : k === 'Überfällig' ? invOverdue(x.inv) : x.inv.status === k)).length;
-  return html`${pageHead('Rechnungen', 'Rechnungen, offene Posten und Mahnungen. Neue Rechnungen schreiben Sie im Auftrag im Reiter „Rechnung“.', html`<a class="btn primary" href="#/orders">${icon('plus')} Rechnung zu Auftrag</a>`)}
+  return html`${pageHead('Rechnungen', 'Rechnungen, offene Posten und Mahnungen. Neue Rechnung: Auftrag wählen – die Positionen kommen aus dem Angebot.', html`<button class="btn primary" data-act="inv-pick">${icon('plus')} Neue Rechnung</button>`)}
   <div class="metrics">${stat('Offen', eur(openSum))}${stat('Überfällig', over.length ? `${over.length} · ${eur(overSum)}` : '0', over.length)}${stat(`Umsatz ${y} (netto)`, eur(year))}${stat('Entwürfe', all.filter(x => x.inv.status === 'Entwurf').length)}</div>
   <section class="card"><div class="toolbar"><div class="tabs" role="group" aria-label="Rechnungen filtern">${INV_FILTERS.map(s => html`<button class="tab ${s === f ? 'active' : ''}" data-act="inv-filter" data-v="${s}" aria-pressed="${s === f}">${s}<span class="count">${cnt(s)}</span></button>`)}</div><button class="btn small" data-act="csv-invoices">${icon('download')} CSV</button></div>
   ${list.length ? html`<div class="table-wrap"><table class="calc"><thead><tr><th>Rechnung</th><th>Kunde / Auftrag</th><th>Datum</th><th>Status</th><th class="num">Betrag</th><th class="num">Offen</th></tr></thead><tbody>${list.map(({ o, inv }) => { const c = invCalc(inv), [lab, cls] = invStateLabel(inv); return html`<tr><td><a href="#/order/${o.id}/rechnung" data-act="inv-goto" data-id="${inv.id}">${inv.number || 'Entwurf'}</a><br><span class="small muted">${inv.kind}</span></td><td>${(inv.buyer && inv.buyer.name) || custName(o)}<br><span class="small muted">${o.number} · ${o.title}</span></td><td class="nowrap">${fmtD(inv.date)}${invIssued(inv) && inv.kind !== 'Stornorechnung' ? html`<br><span class="small muted">fällig ${fmtD(inv.dueDate)}</span>` : ''}</td><td><span class="badge ${cls}">${lab}</span>${inv.dunning.length ? html`<br><span class="small muted">${DUN_LABEL[inv.dunning[inv.dunning.length - 1].level]}</span>` : ''}</td><td class="num">${eur(c.due)}</td><td class="num">${inv.status === 'Gestellt' && inv.kind !== 'Stornorechnung' ? eur(c.open) : '–'}</td></tr>`; })}</tbody></table></div>`
@@ -4773,6 +4773,24 @@ CHANGES['logo-upload'] = async el => {
 };
 CHANGES['logo-inapp'] = el => { state.settings.logoInApp = el.checked; persist(); rerender(); };
 ACTIONS['logo-del'] = async () => { if (!await confirmDlg({ title: 'Logo entfernen?', message: 'Das Firmenlogo wird von allen Ausdrucken und aus der App entfernt.', confirm: 'Entfernen' })) return; state.settings.logo = ''; audit('Firmenlogo entfernt'); persist(); rerender(); };
+
+// Rechnung direkt aus der Übersicht: Auftrag wählen → Entwurf anlegen → Rechnungsmaske
+function scrollToInv(id) { let n = 0; const t = () => { const el = document.getElementById('inv-' + id); if (el) { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); const f = el.querySelector('input[data-change=inv-item]'); if (f && !TOUCH()) f.focus({ preventScroll: true }); } else if (n++ < 20) setTimeout(t, 50); }; setTimeout(t, 60); }
+ACTIONS['inv-pick'] = async d => {
+  const due = ordersToInvoice(), rest = state.orders.filter(o => !due.includes(o) && o.status !== 'Storniert').sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  if (!state.orders.length) throw new Error('Es gibt noch keine Aufträge. Legen Sie zuerst einen Auftrag an.');
+  const opt = o => html`<option value="${o.id}">${o.number} · ${o.title} – ${custName(o)}${o.offer ? ` (${eur(offerCalc(o).gross)})` : ''}</option>`;
+  const r = await modal({ title: 'Neue Rechnung', submit: 'Weiter zur Rechnung', body: html`<div class="fields"><div class="full"><label for="ip-o">Auftrag</label><select id="ip-o" name="order" required>
+    ${due.length ? html`<optgroup label="Erledigt – noch abzurechnen">${due.map(opt)}</optgroup>` : ''}${rest.length ? html`<optgroup label="${due.length ? 'Weitere Aufträge' : 'Aufträge'}">${rest.map(opt)}</optgroup>` : ''}</select></div>
+    <div class="full"><label for="ip-k">Art</label><select id="ip-k" name="kind"><option value="auto">Rechnung (bei vorhandenen Abschlägen: Schlussrechnung)</option><option value="Abschlagsrechnung">Abschlagsrechnung</option><option value="Leer">Leere Rechnung (Positionen selbst eintragen)</option></select></div></div>
+    <p class="hint">Die Positionen werden aus dem Angebot des Auftrags übernommen und lassen sich vor dem Stellen anpassen.</p>`,
+    validate: x => { if (!ord(x.order)) throw new Error('Bitte einen Auftrag wählen.'); return x; } });
+  if (!r) return;
+  const o = ord(r.order), kind = r.kind === 'auto' ? (issuedPartials(o).length ? 'Schlussrechnung' : 'Rechnung') : r.kind;
+  const draft = o.invoices.find(i => i.status === 'Entwurf');
+  if (draft && r.kind === 'auto') { ui.invOpen = draft.id; go(`#/order/${o.id}/rechnung`); scrollToInv(draft.id); toast('Zu diesem Auftrag gibt es bereits einen Rechnungsentwurf – hier können Sie weitermachen.', 'info'); return; }
+  return ACTIONS['inv-new']({ order: o.id, kind });
+};
 
 // ---- 99_boot.js ----
 // ===================== Start =====================
