@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KxhvCu//wzJ0dIDSaOF0F7w+M+61wGpl242nPcC+oTI='; style-src 'sha256-77o2hxLxTuOetNH/u+DEFsPJX/eY6A8LPPQE3RaTv98='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Obn3FCkv92s1Bb0HpN1vOF28DQiQMy6ZvuILPnuWuG8='; style-src 'sha256-tuNuP6WgUKqjzqFAfQOtatCwtDZgttzfT9ea9aAYcCU='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -531,6 +531,16 @@ td.over10{color:var(--red);font-weight:700;box-shadow:inset 0 -2px 0 var(--red)}
    Gegenmittel: Das Dokument ist mindestens bildschirmhoch; dann gibt iOS das volle Fenster frei. */
 @media (display-mode:standalone){html{height:auto;min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
 html.ios-app{height:auto;min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
+/* 1.0.8: Glas wie bei Apple – ruhiger, neutraler dunkler Hintergrund statt Farbverlauf (kein Pink/Regenbogen),
+   neutrale Graphit-Töne statt Blaustich; nur ein leichter Lichtschimmer oben, damit das Glas etwas zum Brechen hat */
+[data-theme=glas]{--bg:#000;--topbg:rgba(22,22,24,.62);--field:rgba(0,0,0,.35);--backdrop:rgba(0,0,0,.42)}
+[data-theme=glas] body{background:radial-gradient(80vmax 55vmax at 50% -12%,rgba(150,160,180,.22),transparent 62%),radial-gradient(60vmax 45vmax at 100% 105%,rgba(120,125,135,.12),transparent 60%),linear-gradient(180deg,#121316,#050506 70%);background-attachment:fixed}
+[data-theme=glas] .tabbar{background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.05)),rgba(28,28,32,.45)}
+[data-theme=glas] body.nav-open nav.side{background:linear-gradient(135deg,rgba(58,58,64,.84),rgba(24,24,28,.88))}
+[data-theme=glas] select option{background:#1c1c1e}
+[data-theme=glas] .tab-badge{box-shadow:0 0 0 2px rgba(28,28,32,.6)}
+@media (max-width:720px){[data-theme=glas]{background:#000}}
+@media (prefers-reduced-transparency:reduce){[data-theme=glas]{--panel:#1c1c1e;--panel2:#2c2c2e;--topbg:#1c1c1e}[data-theme=glas] .card,[data-theme=glas] .metric,[data-theme=glas] dialog,[data-theme=glas] nav.side,[data-theme=glas] .tabbar,[data-theme=glas] .top{background:#1c1c1e}}
 </style>
 </head>
 <body class="gated">
@@ -553,7 +563,7 @@ html.ios-app{height:auto;min-height:min(100lvh,calc(100% + env(safe-area-inset-t
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.7', build: '2026-12-04', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.8', build: '2026-12-04', stage: '' });
 // Herstellerangaben (CRA Anhang II) – vor Veröffentlichung ausfüllen:
 const VENDOR = Object.freeze({
   name: '[Hersteller eintragen]',
@@ -2933,10 +2943,10 @@ const THEMES = [
   ['hell', 'Hell', 'Gut lesbar bei Tageslicht und im Büro'],
   ['blau', 'Nachtblau', 'Dunkles Blau mit Türkis-Akzent'],
   ['orange', 'Anthrazit Signal', 'Werkstatt-Look mit Signalorange'],
-  ['glas', 'Glas', 'Durchscheinende Flächen auf farbigem Hintergrund'],
+  ['glas', 'Glas', 'Durchscheinende Flächen wie bei iOS, auf ruhigem dunklem Hintergrund'],
   ['auto', 'Automatisch', 'Hell oder Dunkel wie das Gerät']
 ];
-const THEME_META = { gold: '#0f151c', hell: '#121a22', blau: '#09101f', orange: '#111214', glas: '#0b1020' };
+const THEME_META = { gold: '#0f151c', hell: '#121a22', blau: '#09101f', orange: '#111214', glas: '#000000' };
 const lightQuery = matchMedia('(prefers-color-scheme: light)');
 function themeChoice() { let v = null; try { v = localStorage.getItem(THEME_KEY); } catch { /* Speicher nicht verfügbar */ } return THEMES.some(t => t[0] === v) ? v : 'gold'; }
 function applyTheme() {
