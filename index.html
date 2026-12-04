@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+AmHNwRzE9GZZ0EDlMGYkSi9gMjAWArqinR5YkN/Jgs='; style-src 'sha256-RozxDiZzEU6DftvGo32xw1P7bph78gY6/et34t7yAlA='; img-src 'self' data: blob:; connect-src https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+1aDQNl9YKCMr6duLbOJU+PptepFmEK/NqYSJGh5ZKo='; style-src 'sha256-vSedCABgm8qX+klyL5SXSx5qlibYFuUUg5TIwacXbHI='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -428,7 +428,7 @@ textarea.mono{font:13px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;word-
    Verhindert, dass iOS (installierte App im Vollbild) die ganze Seite verschoben stehen lässt. */
 @media screen and (max-width:720px){
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-body{display:flex;flex-direction:column;height:100dvh}
+body{display:flex;flex-direction:column;position:fixed;inset:0;height:auto;width:auto}
 body>.stagebar,body>.top{flex:none}
 .top{position:relative}
 body>.layout,body>.gate{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
@@ -501,6 +501,22 @@ main#view{overflow-x:hidden;overflow-x:clip;max-width:100vw}
 .card h2,.card-head h2{overflow-wrap:anywhere}
 table.stack td{overflow-wrap:anywhere}
 }
+
+.update-bar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:8px 14px;background:color-mix(in srgb,var(--gold) 18%,var(--bg));border-bottom:1px solid var(--gold);color:var(--text);font-size:14px;text-align:center}
+.update-bar[hidden]{display:none}
+.update-bar .btn{min-height:36px;padding:6px 14px}
+body.gated .update-bar{display:none}
+@media screen and (max-width:720px){body>.update-bar{flex:none}}
+
+/* Handy: lange Knopftexte umbrechen statt die Seite zu verbreitern; Platz für die Bildschirmtastatur */
+@media screen and (max-width:720px){
+.btn{white-space:normal;max-width:100%;text-align:center;line-height:1.25;overflow-wrap:anywhere}
+.btn .ic{flex-shrink:0}
+body>.layout,body>.gate{padding-bottom:var(--kb,0px)}
+body.kb-open .tabbar,body.kb-open #toasts{display:none}
+body.kb-open dialog[open]{margin-bottom:var(--kb,0px);max-height:calc(100dvh - var(--kb,0px) - 8px)}
+body.kb-open dialog[open] .dlg-form{max-height:calc(100dvh - var(--kb,0px) - 10px)}
+}
 </style>
 </head>
 <body class="gated">
@@ -510,6 +526,7 @@ table.stack td{overflow-wrap:anywhere}
 <div class="top-search" role="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35"/></svg><label for="g-search" class="sr-only">Suche</label><input id="g-search" type="search" placeholder="Kunden, Aufträge, Aufgaben suchen …  ( / )" data-input="g-search" autocomplete="off" maxlength="100"></div>
 <div class="top-right"><button id="search-btn" class="icon-btn show-sm" data-act="search-toggle" aria-label="Suche öffnen" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35"/></svg></button><span id="cloud-chip"></span><span id="timer-chip"></span><span id="save-ind" class="save-ind" role="status" aria-live="polite"><span>Gespeichert</span></span><button id="lock-btn" class="btn small ghost" data-act="lock" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="hide-sm">Sperren</span></button></div>
 </header>
+<div class="update-bar" id="update-bar" role="status" hidden></div>
 <div id="gate" class="gate"><div class="gate-card center"><div class="spinner"></div><p class="muted">HandwerkerPilot wird geladen …</p></div></div>
 <div class="layout"><nav class="side" id="nav" aria-label="Hauptnavigation"></nav><div class="nav-backdrop" data-act="nav-close"></div><main id="view" tabindex="-1"></main></div>
 <nav class="tabbar" id="tabbar" aria-label="Schnellnavigation"><span class="tab-ind" aria-hidden="true"></span><div class="tab-items" id="tab-items"></div></nav>
@@ -522,7 +539,7 @@ table.stack td{overflow-wrap:anywhere}
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.1', build: '2026-12-03', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.2', build: '2026-12-04', stage: '' });
 // Herstellerangaben (CRA Anhang II) – vor Veröffentlichung ausfüllen:
 const VENDOR = Object.freeze({
   name: '[Hersteller eintragen]',
@@ -951,7 +968,7 @@ function renderNav(active) {
   render('#tab-items', html`${TABS.map(([k, l, i]) => html`<a href="#/${k}" draggable="false" class="${k === active && !open ? 'active' : ''}" ${k === active ? raw('aria-current="page"') : ''}>${icon(i)}<span>${l}</span>${k === 'tasks' && over ? html`<span class="tab-badge">${over}</span>` : ''}</a>`)}
     <button type="button" class="${!inTabs || open ? 'active' : ''}" data-act="nav-more" aria-expanded="${open ? 'true' : 'false'}" aria-controls="nav">${icon('menu')}<span>Mehr</span>${backupWarn || followUps().length ? html`<span class="tab-badge">!</span>` : ''}</button>`);
   placeTabInd();
-  render('#nav', html`<div class="nav-sheet-head"><strong>Menü</strong><button type="button" class="icon-btn" data-act="nav-close" aria-label="Menü schließen">×</button></div>${navItems().map(n => n ? html`<a href="#/${n[0]}" data-nav="${n[0]}" class="${n[0] === active ? 'active' : ''}" ${n[0] === active ? raw('aria-current="page"') : ''}>${icon(n[2])}<span>${n[1]}</span>${n[0] === 'tasks' && over ? html`<span class="nav-badge" title="Überfällige Aufgaben">${over}</span>` : ''}${n[0] === 'offers' && followUps().length ? html`<span class="nav-badge" title="Angebote nachfassen">${followUps().length}</span>` : ''}${n[0] === 'backup' && backupWarn ? html`<span class="nav-badge" title="Backup fällig">!</span>` : ''}</a>` : raw('<div class="nav-sep" role="separator"></div>'))}`);
+  render('#nav', html`<div class="nav-sheet-head"><strong>Menü <span class="muted small">· Version ${APP.version}</span></strong><button type="button" class="icon-btn" data-act="nav-close" aria-label="Menü schließen">×</button></div>${navItems().map(n => n ? html`<a href="#/${n[0]}" data-nav="${n[0]}" class="${n[0] === active ? 'active' : ''}" ${n[0] === active ? raw('aria-current="page"') : ''}>${icon(n[2])}<span>${n[1]}</span>${n[0] === 'tasks' && over ? html`<span class="nav-badge" title="Überfällige Aufgaben">${over}</span>` : ''}${n[0] === 'offers' && followUps().length ? html`<span class="nav-badge" title="Angebote nachfassen">${followUps().length}</span>` : ''}${n[0] === 'backup' && backupWarn ? html`<span class="nav-badge" title="Backup fällig">!</span>` : ''}</a>` : raw('<div class="nav-sep" role="separator"></div>'))}`);
 }
 const TITLES = { dashboard: 'Dashboard', orders: 'Aufträge', order: 'Auftrag', sites: 'BaustellenPilot', customers: 'Kunden', customer: 'Kunde', tasks: 'Aufgaben', checklists: 'Checklisten', photos: 'Fotodokumentation', exports: 'Export & Druck', backup: 'Datensicherung', settings: 'Einstellungen', info: 'Info & Sicherheit', search: 'Suche', offers: 'Angebote', plan: 'Wochenplan', times: 'Zeiterfassung', catalog: 'Leistungen & Preise' };
 function renderView() {
@@ -1072,8 +1089,40 @@ function fixViewport() {
 }
 // Bei fester Hülle darf das Dokument nie verschoben sein – falls iOS es doch tut, sofort zurück.
 window.addEventListener('scroll', () => { if (shellScroll() && window.scrollY && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) fixViewport(); }, { passive: true });
+// Bildschirmtastatur (iPhone): Die App-Hülle ist fest, daher schafft die App selbst Platz unter dem Inhalt
+// und schiebt das angetippte Feld über die Tastatur – schon beim ersten Antippen.
+const isField = el => !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !/^(checkbox|radio|button|submit|file|range|color)$/.test(el.type || '');
+function kbHeight() { const vv = window.visualViewport; return vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0; }
+function revealField() {
+  const el = document.activeElement; if (!isField(el)) return;
+  const sc = el.closest('.dlg-body, body>.layout, body>.gate'); if (!sc) return;
+  const vv = window.visualViewport, visTop = vv ? vv.offsetTop : 0, visBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+  const top = Math.max(visTop, sc.getBoundingClientRect().top), r = el.getBoundingClientRect(), label = el.closest('label, .field');
+  const want = label && label.getBoundingClientRect().height < (visBottom - top) * 0.6 ? label.getBoundingClientRect() : r;
+  if (want.bottom > visBottom - 16) sc.scrollTop += want.bottom - (visBottom - 16) + Math.min(80, (visBottom - top) / 4);
+  else if (want.top < top + 8) sc.scrollTop -= top + 8 - want.top;
+}
+function updateKeyboard() {
+  const kb = isField(document.activeElement) ? kbHeight() : 0, open = kb > 80;
+  document.documentElement.style.setProperty('--kb', (open ? kb : 0) + 'px');
+  document.body.classList.toggle('kb-open', open);
+  if (open) requestAnimationFrame(revealField);
+}
+document.addEventListener('focusin', e => { if (!isField(e.target)) return; for (const t of [60, 320, 650]) setTimeout(updateKeyboard, t); });
+if (window.visualViewport) { window.visualViewport.addEventListener('resize', updateKeyboard); window.visualViewport.addEventListener('scroll', () => { if (document.body.classList.contains('kb-open')) requestAnimationFrame(revealField); }); }
+document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) { document.documentElement.style.setProperty('--kb', '0px'); document.body.classList.remove('kb-open'); } }, 80));
 document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) fixViewport(); });
 window.addEventListener('orientationchange', fixViewport);
+// iOS startet die installierte App gelegentlich mit verschobener Ansicht (Platz unter der Leiste), bis die Seite neu
+// aufgebaut wird. Deshalb beim Start, beim Zurückkehren in die App und bei Größenänderungen aktiv zurücksetzen.
+function resetShell() {
+  if (!shellScroll() || isField(document.activeElement)) return;
+  window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
+  if (typeof placeTabInd === 'function') placeTabInd();
+}
+for (const ev of ['load', 'pageshow', 'resize']) window.addEventListener(ev, () => { resetShell(); setTimeout(resetShell, 300); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { resetShell(); setTimeout(resetShell, 300); setTimeout(resetShell, 1000); } });
+setTimeout(resetShell, 500); setTimeout(resetShell, 1500);
 if (window.visualViewport) { let lastH = window.visualViewport.height; window.visualViewport.addEventListener('resize', () => { const h = window.visualViewport.height; if (h > lastH + 80) fixViewport(); lastH = h; }); }
 ACTIONS['nav-more'] = () => { const open = !document.body.classList.contains('nav-open'); closeNav(); document.body.classList.toggle('nav-open', open); renderNav(({ order: 'orders', customer: 'customers' })[parseHash().name] || parseHash().name); if (open && !TOUCH()) { const a = $('#nav a.active') || $('#nav a'); if (a) a.focus({ preventScroll: true }); } if (!open) fixViewport(); };
 ACTIONS['nav-close'] = () => { closeNav(); fixViewport(); renderNav(({ order: 'orders', customer: 'customers' })[parseHash().name] || parseHash().name); };
@@ -1934,15 +1983,9 @@ ACTIONS['pw-disable'] = async () => {
   audit('Passwortschutz deaktiviert'); await persist(); updateChrome(); rerender(); toast('Passwortschutz deaktiviert.', 'info');
 };
 ACTIONS['demo-load'] = async () => {
-  if ((state.orders.length || state.customers.length) && !await confirmDlg({ title: 'Beispieldaten hinzufügen?', confirm: 'Hinzufügen', danger: false, message: 'Es werden 3 Beispielkunden mit Aufträgen und Aufgaben zu Ihren vorhandenen Daten hinzugefügt. Sie können sie später einzeln löschen.' })) return;
-  const t = todayISO(), mk = (c, o) => { const cu = newCustomer(c); state.customers.push(cu); const or = { id: uid(), number: nextNumber(), customerId: cu.id, type: 'Sonstiges', priority: 'Normal', status: 'Aktiv', address: custAddr(cu), start: '', end: '', description: '', value: 0, checklist: null, createdAt: nowISO(), updatedAt: nowISO(), ...o }; Object.assign(or, sanOrderExtras(or)); state.orders.push(or); return or; };
-  const a = mk({ name: 'Familie Muster (Beispiel)', street: 'Birkenweg 12', zip: '52353', city: 'Düren', phone: '02421 123456' }, { title: 'Fassadensanierung', type: 'Fassadensanierung', start: addDays(t, 2), end: addDays(t, 12), description: 'Fassade reinigen, ausbessern und neu streichen.', value: 12480 });
-  a.checklist = { title: TEMPLATES.maler.title, items: TEMPLATES.maler.items.map((x, i) => ({ id: uid(), text: x, done: i < 2 })) };
-  const b = mk({ name: 'Beispiel GmbH', contact: 'Frau Beispiel', street: 'Industriestraße 5', zip: '52351', city: 'Düren', email: 'info@example.com' }, { title: 'Malerarbeiten Bürogebäude', type: 'Malerarbeiten', start: addDays(t, -3), end: addDays(t, 7), value: 8650 });
-  const c = mk({ name: 'Herr Probe (Beispiel)', street: 'Hauptstraße 8', zip: '52349', city: 'Düren' }, { title: 'Innenrenovierung EG', type: 'Renovierung', status: 'Angebot', priority: 'Hoch' });
-  demoExtras(c, b);
-  state.tasks.push({ id: uid(), text: 'Material bestellen', done: false, priority: 'Hoch', due: addDays(t, -1), orderId: a.id, createdAt: nowISO() }, { id: uid(), text: 'Gerüststellung koordinieren', done: false, priority: 'Normal', due: t, orderId: a.id, createdAt: nowISO() }, { id: uid(), text: 'Farbtöne mit Kunde abstimmen', done: true, priority: 'Normal', due: '', orderId: b.id, createdAt: nowISO() });
-  audit('Beispieldaten hinzugefügt'); persist(); rerender(); toast('Beispieldaten hinzugefügt.');
+  if ((state.orders.length || state.customers.length) && !await confirmDlg({ title: 'Beispieldaten hinzufügen?', confirm: 'Hinzufügen', danger: false, message: 'Es wird ein Beispielbetrieb mit 15 Kunden, 19 Aufträgen in allen Phasen, 4 Mitarbeitern, Angeboten, Zeiten, Bautagebuch, Mängeln, Abnahmen und Aufgaben zu Ihren vorhandenen Daten hinzugefügt. Alle Beispiele sind mit „(Beispiel)“ gekennzeichnet und lassen sich einzeln löschen.' })) return;
+  const n = buildDemo();
+  audit('Beispieldaten hinzugefügt', n.customers + ' Kunden, ' + n.orders + ' Aufträge'); persist(); rerender(); toast('Beispieldaten hinzugefügt: ' + n.customers + ' Kunden, ' + n.orders + ' Aufträge, ' + n.employees + ' Mitarbeiter.');
 };
 ACTIONS['reset-all'] = async () => {
   if (!await confirmDlg({ title: 'Alle Daten endgültig löschen?', confirm: 'Alles löschen', requireText: 'LÖSCHEN', message: 'Sämtliche Kunden, Aufträge, Aufgaben, Checklisten, Fotos, Einstellungen, die interne Sicherheitskopie und der Passwortschutz werden von diesem Gerät gelöscht.\n\nBereits heruntergeladene Backup-Dateien sind davon nicht betroffen.' })) return;
@@ -2825,18 +2868,6 @@ ACTIONS['print-times'] = () => {
     <div class="sign"><div>Datum, Unterschrift Mitarbeiter</div><div>Datum, Unterschrift Arbeitgeber</div></div></div>`; })}`);
 };
 
-// ---------- Beispieldaten ----------
-function demoExtras(o, run) {
-  o.rooms = [sanRoom({ name: 'Wohnzimmer', l: 5.2, w: 4.1, h: 2.55, finish: 'RAL 9010 reinweiß', openings: [{ label: 'Tür', w: 0.885, h: 2.01, n: 1, door: true }, { label: 'Fenster', w: 1.76, h: 1.51, n: 2 }] }), sanRoom({ name: 'Flur', l: 4.5, w: 1.3, h: 2.55, finish: 'Sand hell, matt', openings: [{ label: 'Tür', w: 0.885, h: 2.01, n: 4, door: true }] })];
-  const t = orderTotals(o), sv = id => state.catalog.services.find(s => s.id === id);
-  o.offer = { number: nextOfferNumber(), date: addDays(todayISO(), -16), validUntil: addDays(todayISO(), 14), status: 'Versendet', sentAt: new Date(Date.now() - 15 * 86400000).toISOString(), decidedAt: '', intro: state.settings.offerIntro, outro: state.settings.offerOutro, discount: 0,
-    items: ['s-abdeck', 's-grund', 's-wand', 's-decke', 's-std-g'].map(id => sv(id)).filter(Boolean).map(s => ({ id: uid(), title: s.title, unit: s.unit, qty: s.basis === 'manual' ? 8 : t[s.basis], price: s.price, basis: s.basis, mats: s.mats.map(m => [...m]) })) };
-  run.diary = [{ id: uid(), date: addDays(todayISO(), -1), weather: 'bewölkt', staff: '2 Gesellen', text: 'Büros abgedeckt, Wände grundiert. Kunde wünscht Flur in Sand hell statt Weiß.' }];
-  run.defects = [{ id: uid(), text: 'Kante über Fenster Büro 2 nachstreichen', done: false, createdAt: nowISO() }];
-  const emps = ensureEmployee();
-  state.time.push({ id: uid(), orderId: run.id, employeeId: emps[0].id, date: addDays(todayISO(), -1), start: '07:00', end: '15:30', pause: 30, hours: 8, note: 'Grundierung' });
-}
-
 // ---------- Datenbank-Info ----------
 const ROUTE_INFO_BASE = ROUTES.info;
 async function fillDbInfo() {
@@ -2900,12 +2931,12 @@ CHANGES['theme'] = el => {
 // Nur aktiv, wenn die App über HTTPS (oder lokal zum Testen über localhost) ausgeliefert wird.
 // Als lokal geöffnete Datei (file://) bleibt alles wie bisher.
 const PWA_ON = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost');
-let installPrompt = null;
+let installPrompt = null, swReg = null, newVersion = null, lastUpdateCheck = 0;
 if (PWA_ON) {
   for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['apple-touch-icon', 'apple-touch-icon.png']]) {
     const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l);
   }
-  navigator.serviceWorker.register('sw.js').catch(() => { /* ohne Offline-Modus weiter nutzbar */ });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { swReg = r; }).catch(() => { /* ohne Offline-Modus weiter nutzbar */ });
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (state && location.hash.startsWith('#/settings')) rerender(); });
   window.addEventListener('appinstalled', () => { installPrompt = null; toast('HandwerkerPilot wurde als App installiert.'); if (state) rerender(); });
 }
@@ -2913,14 +2944,51 @@ const isStandalone = () => matchMedia('(display-mode: standalone)').matches || n
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function installCard() {
   if (!PWA_ON) return '';
-  if (isStandalone()) return html`<section class="card"><h2>App</h2><p class="muted">HandwerkerPilot läuft als installierte App. Updates werden beim nächsten Start automatisch geladen.</p></section>`;
+  if (isStandalone()) return html`<section class="card"><h2>App</h2><p class="muted">HandwerkerPilot läuft als installierte App (Version ${APP.version}). Neue Versionen werden beim Öffnen erkannt und lassen sich mit einem Tipp übernehmen.</p><button class="btn" data-act="update-check">${icon('download')} Nach Updates suchen</button></section>`;
   return html`<section class="card"><h2>Als App installieren</h2>
     <p class="muted">Mit eigenem Symbol auf dem Startbildschirm, im Vollbild und auch ohne Internet nutzbar. Ihre Daten bleiben auf diesem Gerät.</p>
     ${installPrompt ? html`<button class="btn primary" data-act="pwa-install">${icon('download')} Jetzt installieren</button>`
-    : isIOS() ? html`<ol class="small"><li>In Safari unten auf <strong>Teilen</strong> (Quadrat mit Pfeil) tippen.</li><li><strong>Zum Home-Bildschirm</strong> wählen.</li><li><strong>Hinzufügen</strong> tippen.</li></ol>`
+    : isIOS() ? html`<ol class="small"><li>In Safari unten auf <strong>Teilen</strong> (Quadrat mit Pfeil) tippen.</li><li><strong>Zum Home-Bildschirm</strong> wählen.</li><li><strong>Hinzufügen</strong> tippen.</li></ol>
+      <div class="alert info"><p><strong>Wichtig auf iPhone und iPad:</strong> Safari und die App auf dem Home-Bildschirm sind getrennt – jede hat ihre <strong>eigenen Daten</strong> und lädt Updates für sich. Was Sie hier in Safari eingeben, sehen Sie in der App nicht (und umgekehrt). Nutzen Sie nach der Installation nur noch die App. Vorhandene Daten übertragen: hier unter <a href="#/backup">Datensicherung</a> ein Backup erstellen und es in der App wiederherstellen. Im Team-Betrieb werden die Daten automatisch abgeglichen.</p></div>`
     : html`<p class="small">Im Browsermenü (⋮) <strong>App installieren</strong> bzw. <strong>Zum Startbildschirm hinzufügen</strong> wählen. In Chrome und Edge erscheint dafür auch ein Symbol rechts in der Adressleiste.</p>`}</section>`;
 }
 ACTIONS['pwa-install'] = async () => { if (!installPrompt) return; const p = installPrompt; installPrompt = null; await p.prompt(); rerender(); };
+
+// ===================== Updates =====================
+// Fragt version.json direkt beim Server ab (am Cache vorbei). Ist dort eine andere Version veröffentlicht,
+// erscheint oben ein Hinweis mit „Jetzt aktualisieren“. Die Daten bleiben dabei unverändert auf dem Gerät.
+function showUpdateBar() {
+  const bar = $('#update-bar'); if (!bar) return;
+  if (!newVersion) { bar.hidden = true; render(bar, raw('')); return; }
+  render(bar, html`<span>Neue Version <strong>${newVersion}</strong> verfügbar.</span><button type="button" class="btn primary" data-act="update-apply">Jetzt aktualisieren</button>`);
+  bar.hidden = false;
+}
+async function checkUpdate(manual) {
+  if (!PWA_ON || !navigator.onLine && !manual) return;
+  lastUpdateCheck = Date.now();
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const v = String((await r.json()).version || '');
+    if (/^\d+\.\d+\.\d+$/.test(v) && v !== APP.version) { newVersion = v; showUpdateBar(); if (manual) toast(`Version ${v} ist verfügbar.`); }
+    else if (manual) toast(`Sie haben die neueste Version (${APP.version}).`);
+  } catch { if (manual) toast('Keine Verbindung zum Server – bitte später erneut versuchen.', 'error'); }
+  if (swReg) swReg.update().catch(() => { /* egal */ });
+}
+async function applyUpdate() {
+  const bar = $('#update-bar'); if (bar) render(bar, html`<span>Update wird geladen …</span>`);
+  try { await saveChain; } catch { /* Speicherfehler wird separat angezeigt */ }
+  try { if (swReg) await swReg.update(); } catch { /* egal */ }
+  // Neue Adresse umgeht jeden Zwischenspeicher; die Daten liegen getrennt davon im Gerätespeicher.
+  location.replace(location.pathname.replace(/index\.html$/, '') + '?v=' + encodeURIComponent(newVersion || Date.now()) + location.hash);
+}
+ACTIONS['update-check'] = () => checkUpdate(true);
+ACTIONS['update-apply'] = () => applyUpdate();
+if (PWA_ON) {
+  setTimeout(() => checkUpdate(false), 2500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastUpdateCheck > 60000) checkUpdate(false); });
+  window.addEventListener('online', () => checkUpdate(false));
+}
 
 // ---- 10_cloud.js ----
 // ===================== Betrieb & Team (Cloud-Abgleich) =====================
@@ -3621,6 +3689,196 @@ CHANGES['assign-toggle'] = async el => {
 for (const a of ['order-new', 'order-edit', 'order-del', 'customer-new', 'customer-edit', 'customer-del', 'customer-export', 'demo-load', 'restore', 'backup-create', 'backup-plain']) {
   const fn = ACTIONS[a]; if (!fn) continue;
   ACTIONS[a] = (...args) => { if (isWorker()) throw new Error('Dafür fehlt Ihnen die Berechtigung (Rolle Mitarbeiter).'); if (a === 'restore' && cloudOn() && !isChef()) throw new Error('Nur der Chef kann im Team-Betrieb ein Backup wiederherstellen.'); return fn(...args); };
+}
+
+// ---- 11_demo.js ----
+// ===================== Beispieldaten =====================
+// Ein realistischer Betrieb über rund zwei Monate: Kunden, Aufträge in allen Phasen, Aufmaß, Angebote,
+// Zeiten mehrerer Mitarbeiter, Bautagebuch, Mängel, Abnahmen und Aufgaben. Alle Namen sind erfunden und
+// mit „(Beispiel)“ gekennzeichnet; E-Mail-Adressen nutzen die reservierte Domain example.com.
+function buildDemo() {
+  let seed = 4711; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const pick = a => a[Math.floor(rnd() * a.length)], T = todayISO();
+  const isWork = iso => { const d = new Date(iso + 'T12:00:00').getDay(); return d > 0 && d < 6; };
+  const workdays = (from, to) => { const out = []; for (let d = from; d <= to; d = addDays(d, 1)) if (isWork(d)) out.push(d); return out; };
+  const ts = iso => new Date(iso + 'T09:00:00').toISOString();
+  const hmAdd = (t, min) => { const m = hm2min(t) + min; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  const sv = id => state.catalog.services.find(s => s.id === id);
+
+  // ---------- Mitarbeiter ----------
+  ensureEmployee();
+  const team = ['Markus Weber (Beispiel)', 'Lena Schmidt (Beispiel)', 'Tobias Klein (Beispiel)', 'Jonas Becker – Azubi (Beispiel)'].map(name => {
+    let e = state.employees.find(x => x.name === name); if (!e) { e = { id: uid(), name, active: true }; state.employees.push(e); } return e;
+  });
+  const emps = [state.employees.find(e => e.active && !team.includes(e)) || team[0], ...team];
+
+  // ---------- Kunden ----------
+  const C = (name, d) => { const c = newCustomer({ name: name + ' (Beispiel)', notes: 'Beispieldaten', ...d }); state.customers.push(c); return c; };
+  const cu = {
+    bergmann: C('Familie Bergmann', { contact: 'Sabine Bergmann', street: 'Birkenweg 12', zip: '52353', city: 'Düren', phone: '02421 100201', email: 'bergmann@example.com' }),
+    wohnbau: C('Wohnbau Rur GmbH', { contact: 'Herr Albers (Hausverwaltung)', street: 'Industriestraße 5', zip: '52351', city: 'Düren', phone: '02421 100202', email: 'verwaltung@example.com', notes: 'Beispieldaten · Rechnungen nur per E-Mail, Bestellnummer angeben' }),
+    yilmaz: C('Ayşe und Murat Yılmaz', { street: 'Lindenallee 3', zip: '52372', city: 'Kreuzau', phone: '02422 100203', email: 'yilmaz@example.com' }),
+    praxis: C('Zahnarztpraxis Dr. Hoffmann', { contact: 'Frau Peters (Praxismanagerin)', street: 'Kölner Straße 41', zip: '52349', city: 'Düren', phone: '02421 100204', email: 'praxis@example.com', notes: 'Beispieldaten · Arbeiten nur Mi-Nachmittag und Fr ab 13 Uhr' }),
+    krause: C('Herr Krause', { street: 'Am Mühlenbach 7', zip: '52382', city: 'Niederzier', phone: '02428 100205' }),
+    kita: C('Kita Sonnenschein e. V.', { contact: 'Frau Wagner (Leitung)', street: 'Schulstraße 18', zip: '52355', city: 'Düren', phone: '02421 100206', email: 'kita@example.com', notes: 'Beispieldaten · Arbeiten in den Schließtagen' }),
+    neumann: C('Familie Neumann', { contact: 'Peter Neumann', street: 'Ahornring 22', zip: '52388', city: 'Nörvenich', phone: '02426 100207', email: 'neumann@example.com' }),
+    baeckerei: C('Bäckerei Lorenz', { contact: 'Herr Lorenz', street: 'Marktplatz 2', zip: '52396', city: 'Heimbach', phone: '02446 100208' }),
+    schulz: C('Frau Schulz', { street: 'Rosenstraße 9', zip: '52353', city: 'Düren', phone: '02421 100209', notes: 'Beispieldaten · Schlüssel bei Nachbarin (Nr. 11)' }),
+    hausverw: C('Hausverwaltung Eifelblick', { contact: 'Frau Roth', street: 'Bahnhofstraße 30', zip: '52385', city: 'Nideggen', phone: '02427 100210', email: 'eifelblick@example.com' }),
+    fischer: C('Familie Fischer', { street: 'Feldweg 4', zip: '52399', city: 'Merzenich', phone: '02421 100211', email: 'fischer@example.com' }),
+    autohaus: C('Autohaus Rurtal GmbH', { contact: 'Herr Bauer (Technik)', street: 'Gewerbering 15', zip: '52353', city: 'Düren', phone: '02421 100212', email: 'technik@example.com' }),
+    probe: C('Herr Probe', { street: 'Hauptstraße 8', zip: '52349', city: 'Düren', phone: '02421 100215' }),
+    meyer: C('Herr und Frau Meyer', { street: 'Kirchgasse 1', zip: '52393', city: 'Hürtgenwald', phone: '02429 100213' }),
+    gemeinde: C('Gemeinde Musterdorf – Bauamt', { contact: 'Herr Engel', street: 'Rathausplatz 1', zip: '52391', city: 'Vettweiß', phone: '02424 100214', email: 'bauamt@example.com', notes: 'Beispieldaten · öffentliche Vergabe, Aufmaß gemeinsam' })
+  };
+
+  // ---------- Räume (Aufmaß) ----------
+  const R = (name, l, w, h, finish, openings = []) => sanRoom({ name, l, w, h, finish, openings });
+  const door = (n = 1) => ({ label: 'Tür', w: 0.885, h: 2.01, n, door: true }), win = (n = 1, w = 1.26, h = 1.38) => ({ label: 'Fenster', w, h, n });
+  const flat = [R('Wohnzimmer', 5.4, 4.2, 2.55, 'RAL 9010 reinweiß, matt', [door(), win(2, 1.76, 1.51)]), R('Schlafzimmer', 4.1, 3.6, 2.55, 'Salbeigrün hell', [door(), win()]), R('Kinderzimmer', 3.6, 3.1, 2.55, 'Himmelblau, Decke weiß', [door(), win()]), R('Flur', 6.2, 1.4, 2.55, 'Sand hell', [door(5)]), R('Küche', 3.8, 2.9, 2.55, 'Weiß, scheuerbeständig (Kl. 1)', [door(), win()])];
+  const office = [1, 2, 3, 4, 5, 6].map(i => R('Büro ' + i, 4.5, 3.8, 2.75, 'Weiß, Kl. 2', [door(), win(2, 1.51, 1.51)])).concat([R('Besprechung', 7.2, 4.8, 2.75, 'Weiß, Akzentwand Grau', [door(), win(3, 1.51, 1.51)]), R('Flur EG', 18, 1.8, 2.75, 'Weiß, Kl. 1', [door(8)])]);
+  const bath = [R('Bad OG', 3.2, 2.4, 2.5, 'Feinsteinzeug 60×60 anthrazit, Wand 30×60 weiß', [door(), win(1, 0.8, 1.0)]), R('Gäste-WC', 1.8, 1.1, 2.5, 'Wand 30×60 weiß', [door()])];
+  const floor = [R('Wohnen/Essen', 7.6, 4.6, 2.5, 'Vinyl Eiche natur', [door(2)]), R('Arbeitszimmer', 3.4, 3.0, 2.5, 'Vinyl Eiche natur', [door()]), R('Schlafen', 4.2, 3.8, 2.5, 'Vinyl Eiche natur', [door()])];
+  const praxis = [R('Wartezimmer', 6.0, 4.2, 2.7, 'Warmweiß', [door(), win(2)]), R('Behandlung 1', 4.0, 3.5, 2.7, 'Weiß, desinfektionsmittelbeständig', [door(), win()]), R('Behandlung 2', 4.0, 3.5, 2.7, 'Weiß, desinfektionsmittelbeständig', [door(), win()]), R('Empfang', 5.0, 3.0, 2.7, 'Weiß, Akzent Petrol', [door(2)])];
+  const kita = [R('Gruppenraum Bären', 8.0, 6.0, 2.8, 'Gelb pastell, schadstoffgeprüft', [door(2), win(4, 1.51, 1.51)]), R('Gruppenraum Füchse', 8.0, 6.0, 2.8, 'Orange pastell, schadstoffgeprüft', [door(2), win(4, 1.51, 1.51)]), R('Schlafraum', 5.0, 4.0, 2.8, 'Hellblau', [door(), win(2)]), R('Flur/Garderobe', 14, 2.2, 2.8, 'Weiß, scheuerbeständig', [door(6)])];
+  const clone = rooms => rooms.map(r => sanRoom({ ...r, id: uid(), openings: r.openings.map(q => ({ ...q })) }));
+
+  // ---------- Angebot ----------
+  const offer = (o, ids, status, sentDaysAgo, extra = {}) => {
+    const t = orderTotals(o), items = [];
+    for (const x of ids) {
+      const [id, qtyManual] = Array.isArray(x) ? x : [x]; const s = sv(id); if (!s) continue;
+      const qty = s.basis === 'manual' ? (qtyManual || 1) : (t[s.basis] || qtyManual || 1);
+      items.push({ id: uid(), title: s.title, unit: s.unit, qty: Math.round(qty * 100) / 100, price: s.price, basis: s.basis, mats: s.mats.map(m => [...m]) });
+    }
+    const date = addDays(T, -sentDaysAgo - 1);
+    o.offer = { number: nextOfferNumber(), date, validUntil: addDays(date, state.settings.offerValidDays || 30), status, sentAt: status === 'Entwurf' ? '' : ts(addDays(T, -sentDaysAgo)), decidedAt: /Angenommen|Abgelehnt/.test(status) ? ts(addDays(T, -sentDaysAgo + 5)) : '', intro: state.settings.offerIntro, outro: state.settings.offerOutro, discount: extra.discount || 0, items };
+    o.value = offerCalc(o).net;
+  };
+
+  // ---------- Aufträge ----------
+  const DIARY = {
+    Maler: ['Räume abgedeckt und abgeklebt, Steckdosen abgeklebt.', 'Risse gespachtelt, Wände geschliffen.', 'Tiefgrund aufgetragen, Trocknung über Nacht.', 'Erster Anstrich Wände, Decken fertig.', 'Zweiter Anstrich, Kanten nachgezogen.', 'Abklebungen entfernt, Endreinigung, Kunde zufrieden.'],
+    Boden: ['Altbelag entfernt und entsorgt (2 m³).', 'Feuchtemessung: CM 1,6 % – belegreif.', 'Untergrund gespachtelt, Trocknung.', 'Trittschalldämmung und Vinyl im Wohnbereich verlegt.', 'Sockelleisten montiert, Übergangsprofile gesetzt.'],
+    Fliesen: ['Altfliesen abgeschlagen, Schutt entsorgt.', 'Verbundabdichtung 1. Lage, Dichtband in Ecken.', 'Abdichtung 2. Lage, Schichtdicke dokumentiert.', 'Bodenfliesen verlegt, Gefälle zur Rinne geprüft.', 'Wandfliesen verlegt, Fugen und Silikon.'],
+    Trockenbau: ['UW-/CW-Profile gestellt, Elektriker hat Leerrohre gesetzt.', 'Erste Seite beplankt, Dämmung eingebracht.', 'Zweite Seite beplankt, Fugen gespachtelt Q2.', 'Q3-Spachtelung, Schleifen.'],
+    Allgemein: ['Baustelle eingerichtet, Bestand dokumentiert.', 'Arbeiten planmäßig fortgesetzt.', 'Abstimmung mit Kunde vor Ort, Änderungen notiert.', 'Material geliefert und geprüft.', 'Baustelle gereinigt und gesichert.']
+  };
+  const staffTxt = n => n === 1 ? '1 Geselle' : n + ' Mitarbeiter';
+  const orders = [];
+  const O = (c, d) => {
+    const o = { id: uid(), number: nextNumber(), customerId: c.id, type: 'Sonstiges', priority: 'Normal', status: 'Aktiv', address: custAddr(c), start: '', end: '', description: '', value: 0, checklist: null, createdAt: ts(addDays(T, -(d.age || 30))), updatedAt: nowISO(), ...d.o };
+    delete o.age; Object.assign(o, sanOrderExtras(o)); o.rooms = d.rooms ? clone(d.rooms) : [];
+    state.orders.push(o); orders.push({ o, d }); return o;
+  };
+  // Erledigt (mit Abnahme)
+  const o1 = O(cu.bergmann, { age: 60, o: { title: 'Renovierung Erdgeschoss', type: 'Malerarbeiten', status: 'Erledigt', start: addDays(T, -48), end: addDays(T, -40), description: 'Alle Räume EG spachteln, grundieren und 2× streichen. Türen lackieren.' }, rooms: flat, crew: 2 });
+  offer(o1, ['s-einricht', 's-abdeck', 's-spachtel', 's-grund', 's-wand', 's-decke', ['s-tuer', 7], ['s-std-g', 6]], 'Angenommen', 55);
+  const o2 = O(cu.yilmaz, { age: 75, o: { title: 'Badsanierung OG', type: 'Fliesenarbeiten', status: 'Erledigt', priority: 'Hoch', start: addDays(T, -38), end: addDays(T, -27), description: 'Komplettsanierung Bad und Gäste-WC: Rückbau, Abdichtung, Fliesen, Silikon.' }, rooms: bath, crew: 2 });
+  offer(o2, ['s-einricht', ['s-entsorg', 3], ['s-f-abdicht', 18], 's-f-boden', ['s-f-wand', 32], ['s-f-silikon', 24], ['s-std-g', 10]], 'Angenommen', 70);
+  const o3 = O(cu.krause, { age: 45, o: { title: 'Carport und Gartenzaun lasieren', type: 'Malerarbeiten', status: 'Erledigt', start: addDays(T, -22), end: addDays(T, -20), description: 'Holz schleifen, 2× Dauerschutzlasur.' }, crew: 1 });
+  offer(o3, [['s-std-g', 16], ['s-anfahrt', 2]], 'Angenommen', 40);
+  const o4 = O(cu.fischer, { age: 50, o: { title: 'Vinylboden Wohnbereich', type: 'Bodenarbeiten', status: 'Erledigt', start: addDays(T, -18), end: addDays(T, -14), description: 'Teppich raus, Untergrund ausgleichen, Vinyl-Designbelag verkleben, Sockelleisten.' }, rooms: floor, crew: 2 });
+  offer(o4, ['s-altbelag', 's-ausgleich', 's-vinyl', 's-sockel', ['s-entsorg', 2]], 'Angenommen', 45, { discount: 3 });
+  // Laufend
+  const o5 = O(cu.wohnbau, { age: 40, o: { title: 'Malerarbeiten Bürogebäude', type: 'Malerarbeiten', status: 'Aktiv', priority: 'Hoch', start: addDays(T, -9), end: addDays(T, 6), description: 'Büros 1–6, Besprechung und Flur EG. Arbeiten außerhalb der Bürozeiten bevorzugt.' }, rooms: office, crew: 3 });
+  offer(o5, ['s-einricht', 's-abdeck', 's-grund', 's-wand', 's-decke', ['s-std-g', 12]], 'Angenommen', 35);
+  const o6 = O(cu.praxis, { age: 30, o: { title: 'Praxisräume streichen', type: 'Malerarbeiten', status: 'Aktiv', start: addDays(T, -4), end: addDays(T, 3), description: 'Nur Mi-Nachmittag und Fr ab 13 Uhr. Desinfektionsmittelbeständige Farbe.' }, rooms: praxis, crew: 2 });
+  offer(o6, ['s-abdeck', 's-grund', 's-wand', 's-decke', ['s-std-g', 4]], 'Angenommen', 25);
+  const o7 = O(cu.neumann, { age: 35, o: { title: 'Trockenbau Dachgeschoss', type: 'Trockenbau', status: 'Aktiv', start: addDays(T, -6), end: addDays(T, 9), description: 'Zwei Ständerwände (Kinderzimmer teilen), Vorsatzschale Giebel, Spachtelung Q3.' }, crew: 2 });
+  offer(o7, [['s-tb-wand', 24], ['s-tb-vorsatz', 18], ['s-tb-q3', 66], ['s-std-g', 8]], 'Angenommen', 30);
+  const o8 = O(cu.hausverw, { age: 28, o: { title: 'Treppenhaus Mehrfamilienhaus', type: 'Renovierung', status: 'Aktiv', start: addDays(T, -2), end: addDays(T, 10), description: '3 Etagen, Wände und Decken, Geländer lackieren. Mieter informiert.' }, crew: 2 });
+  offer(o8, ['s-einricht', ['s-spachtel', 40], ['s-wand', 210], ['s-decke', 48], ['s-std-g', 14]], 'Angenommen', 20);
+  // Geplant
+  const o9 = O(cu.kita, { age: 20, o: { title: 'Kita: Gruppenräume in den Schließtagen', type: 'Malerarbeiten', status: 'Aktiv', priority: 'Dringend', start: addDays(T, 8), end: addDays(T, 12), description: 'Nur in der Schließzeit möglich – Termin fix! Schadstoffgeprüfte Farben.' }, rooms: kita, crew: 3 });
+  offer(o9, ['s-abdeck', 's-grund', 's-wand', 's-decke'], 'Angenommen', 12);
+  const o10 = O(cu.schulz, { age: 14, o: { title: 'Küche und Flur streichen', type: 'Malerarbeiten', status: 'Aktiv', start: addDays(T, 14), end: addDays(T, 15) }, rooms: [flat[3], flat[4]], crew: 1 });
+  offer(o10, ['s-abdeck', 's-wand', 's-decke'], 'Angenommen', 8);
+  const o11 = O(cu.autohaus, { age: 18, o: { title: 'Elektro Werkstatt: Steckdosen und Beleuchtung', type: 'Elektroinstallation', status: 'Aktiv', start: addDays(T, 5), end: addDays(T, 7), description: '12 zusätzliche Steckdosen, Leitungen im Kanal, E-Check.' }, crew: 1 });
+  offer(o11, [['s-el-dose', 12], ['s-el-leitung', 85], ['s-el-pruef', 1], ['s-anfahrt', 2]], 'Angenommen', 15);
+  // Pausiert
+  const o12 = O(cu.meyer, { age: 40, o: { title: 'Fassade Nordseite', type: 'Fassadensanierung', status: 'Pausiert', start: addDays(T, -12), end: '', description: 'Pausiert: Gerüst erst nach Frostperiode. Risse bereits verpresst.' }, crew: 2 });
+  offer(o12, [['s-d-geruest', 140], ['s-fassade', 120], ['s-std-g', 6]], 'Angenommen', 38);
+  // Angebote
+  const o13 = O(cu.baeckerei, { age: 25, o: { title: 'Verkaufsraum Fliesen erneuern', type: 'Fliesenarbeiten', status: 'Angebot', priority: 'Hoch', description: 'Rutschhemmend R10, Arbeiten am Wochenende.' }, rooms: [R('Verkaufsraum', 8.5, 5.2, 3.0, 'Feinsteinzeug R10 grau', [door(2)])] });
+  offer(o13, ['s-altbelag', 's-f-boden', ['s-entsorg', 4], ['s-std-g', 8]], 'Versendet', 6);
+  // Seit über zwei Wochen ohne Antwort -> erscheint unter „Angebote nachfassen“
+  const o19 = O(cu.probe, { age: 20, o: { title: 'Innenrenovierung EG', type: 'Renovierung', status: 'Angebot', priority: 'Hoch', description: 'Wohnzimmer und Flur, Kunde wünscht Flur in Sand hell.' }, rooms: [R('Wohnzimmer', 5.2, 4.1, 2.55, 'RAL 9010 reinweiß', [door(), win(2, 1.76, 1.51)]), R('Flur', 4.5, 1.3, 2.55, 'Sand hell, matt', [door(4)])] });
+  offer(o19, ['s-abdeck', 's-grund', 's-wand', 's-decke', ['s-std-g', 8]], 'Versendet', 15);
+  const o14 = O(cu.gemeinde, { age: 22, o: { title: 'Bürgerhaus Saal und Foyer', type: 'Malerarbeiten', status: 'Angebot', description: 'Ausschreibung, Abgabe bis Monatsende.' }, rooms: [R('Saal', 16, 11, 4.2, 'Weiß', [door(3), win(6, 2.0, 2.2)]), R('Foyer', 9, 6, 3.2, 'Weiß', [door(4), win(2, 2.0, 2.2)])] });
+  offer(o14, ['s-einricht', 's-abdeck', 's-spachtel', 's-grund', 's-wand', 's-decke'], 'Versendet', 4);
+  const o15 = O(cu.wohnbau, { age: 9, o: { title: 'Leerwohnung 2. OG links', type: 'Renovierung', status: 'Angebot', description: 'Mieterwechsel: streichen, Laminat neu.' }, rooms: flat.slice(0, 3) });
+  offer(o15, ['s-wand', 's-decke', 's-altbelag', 's-tritt', 's-lam', 's-sockel'], 'Entwurf', 0);
+  const o16 = O(cu.neumann, { age: 33, o: { title: 'Gäste-WC fliesen', type: 'Fliesenarbeiten', status: 'Angebot', description: 'Abgelehnt – Kunde macht es selbst.' }, rooms: [bath[1]] });
+  offer(o16, ['s-f-boden', ['s-f-wand', 12]], 'Abgelehnt', 28);
+  const o17 = O(cu.yilmaz, { age: 12, o: { title: 'Wallbox und Unterverteilung', type: 'Elektroinstallation', status: 'Angebot', priority: 'Niedrig' } });
+  offer(o17, [['s-el-uv', 1], ['s-el-leitung', 18], ['s-el-pruef', 1]], 'Versendet', 6);
+  const o18 = O(cu.fischer, { age: 6, o: { title: 'Terrasse pflastern', type: 'Garten- & Landschaftsbau', status: 'Angebot', description: 'ca. 32 m², Betonpflaster grau, inkl. Unterbau.' } });
+  offer(o18, [['s-std-g', 40], ['s-entsorg', 6], ['s-anfahrt', 4]], 'Entwurf', 0);
+
+  // ---------- Checklisten, Zeiten, Bautagebuch, Mängel, Abnahmen ----------
+  const tplOf = o => TEMPLATES[TYPE_TEMPLATE[o.type]] || TEMPLATES.renovierung, busy = {};
+  for (const { o, d } of orders) {
+    const tpl = tplOf(o), share = o.status === 'Erledigt' ? 1 : o.status === 'Angebot' ? 0 : o.start && o.start <= T ? Math.min(0.9, 0.25 + rnd() * 0.5) : 0.1;
+    if (o.status !== 'Angebot') o.checklist = { title: tpl.title, items: tpl.items.map((x, i) => ({ id: uid(), text: x, done: i < Math.round(tpl.items.length * share) })) };
+    if (!o.start || o.start > T || o.status === 'Angebot') continue;
+    const last = o.status === 'Erledigt' ? o.end : o.status === 'Pausiert' ? addDays(o.start, 3) : addDays(T, -1);
+    const days = workdays(o.start, last < o.end || !o.end ? last : o.end), crew = d.crew || 1, trade = DIARY[tradeOf(o)] ? tradeOf(o) : 'Allgemein';
+    days.forEach((day, i) => {
+      // Pro Mitarbeiter und Tag: zwei Baustellen möglich, aber nacheinander (mit Fahrtzeit) und zusammen höchstens 10 Stunden.
+      const taken = busy[day] || (busy[day] = new Map());
+      const free = emps.filter(e => !taken.has(e.id)), half = emps.filter(e => { const b = taken.get(e.id); return b && b.end <= '12:00'; });
+      const want = Math.max(1, Math.min(crew, crew - (rnd() < 0.25 ? 1 : 0))), off = (i + orders.findIndex(x => x.o === o)) % Math.max(1, free.length);
+      const crewToday = [...free.slice(off), ...free.slice(0, off), ...half].slice(0, want), n = crewToday.length;
+      if (!n) return;
+      for (let k = 0; k < n; k++) {
+        const e = crewToday[k], before = taken.get(e.id);
+        let start, endH, pause, note = k === 0 ? pick(['', '', 'Material abgeholt', 'Kundengespräch', 'Nacharbeiten']) : '';
+        if (before) { // Nachmittag nach Fahrt von der Vormittags-Baustelle
+          start = hmAdd(before.end, 45); endH = pick(['15:30', '16:00', '16:30']); pause = 0; note = 'nachmittags (vormittags andere Baustelle)';
+          while (before.hours + entryHours(start, endH, pause) > 10) endH = hmAdd(endH, -30);
+        } else if (rnd() < 0.22) { // nur Vormittag, danach evtl. weitere Baustelle
+          start = pick(['07:00', '07:30']); endH = '11:30'; pause = 0; note = 'vormittags';
+        } else {
+          start = pick(['07:00', '07:00', '07:30', '08:00']); endH = pick(['15:30', '16:00', '16:30', '14:00']); pause = endH === '14:00' ? 15 : 30;
+        }
+        const hours = entryHours(start, endH, pause);
+        taken.set(e.id, { end: endH, hours: (before ? before.hours : 0) + hours });
+        state.time.push({ id: uid(), orderId: o.id, employeeId: e.id, date: day, start, end: endH, pause, hours, note });
+      }
+      if (i % 2 === 0 || i === days.length - 1) {
+        const pool = DIARY[trade], text = i === days.length - 1 && o.status === 'Erledigt' ? pool[pool.length - 1] : pool[Math.min(pool.length - 1, Math.floor(i / Math.max(1, days.length) * pool.length))];
+        o.diary.push({ id: uid(), date: day, weather: pick(['sonnig', 'bewölkt', 'bewölkt', 'Regen', 'Wind/Sturm', 'Frost']), staff: staffTxt(n), text });
+      }
+    });
+    if (o.status === 'Erledigt') {
+      const issues = o === o2 ? [['Silikonfuge Wanne an einer Stelle nacharbeiten', true]] : o === o1 ? [['Kante Fensterlaibung Wohnzimmer nachstreichen', true], ['Fleck an Flurdecke', true]] : [];
+      o.defects = issues.map(([text, done]) => ({ id: uid(), text, done, createdAt: ts(o.end) }));
+      o.acceptance = { date: addDays(o.end, 1), by: (state.customers.find(c => c.id === o.customerId) || {}).contact || 'Auftraggeber', result: issues.length ? 'mit Mängeln' : 'ohne Mängel', notes: issues.length ? 'Restpunkte vereinbart und zwischenzeitlich erledigt.' : 'Abnahme ohne Beanstandungen.', signature: '' };
+    }
+  }
+  o5.defects = [{ id: uid(), text: 'Büro 3: Wasserfleck an der Decke – Ursache klären (Hausmeister)', done: false, createdAt: ts(addDays(T, -3)) }, { id: uid(), text: 'Flur EG: Tür 4 Zarge beschädigt (Vorschaden, Foto gemacht)', done: false, createdAt: ts(addDays(T, -5)) }];
+  o7.defects = [{ id: uid(), text: 'Leerrohr Kinderzimmer fehlt – Elektriker informiert', done: false, createdAt: ts(addDays(T, -2)) }];
+  o5.plannedHours = 180; o7.plannedHours = 64;
+
+  // ---------- Aufgaben ----------
+  const task = (text, due, prio, o, done = false) => state.tasks.push({ id: uid(), text, done, priority: prio, due: due === null ? '' : addDays(T, due), orderId: o ? o.id : '', createdAt: nowISO() });
+  task('Farbe für Kita bestellen (schadstoffgeprüft)', -1, 'Dringend', o9);
+  task('Gerüst für Fassade Meyer anfragen', -3, 'Hoch', o12);
+  task('Nachfassen: Angebot Herr Probe', 0, 'Hoch', o19);
+  task('Hausmeister wegen Wasserfleck Büro 3 anrufen', 0, 'Normal', o5);
+  task('Elektriker Leerrohr DG Neumann', 1, 'Hoch', o7);
+  task('Mieteraushang Treppenhaus aufhängen', -2, 'Normal', o8, true);
+  task('Aufmaß Leerwohnung prüfen und Angebot versenden', 2, 'Normal', o15);
+  task('Ausschreibung Bürgerhaus: Unterlagen einreichen', 9, 'Hoch', o14);
+  task('Schlüssel Frau Schulz abholen', 13, 'Niedrig', o10);
+  task('Rechnung Familie Bergmann schreiben', -30, 'Normal', o1, true);
+  task('Rechnung Familie Yılmaz schreiben', -20, 'Normal', o2, true);
+  task('Rechnung Familie Fischer schreiben', -5, 'Hoch', o4);
+  task('Firmenwagen zum TÜV', 6, 'Normal', null);
+  task('Werkzeugprüfung (DGUV V3) terminieren', 20, 'Niedrig', null);
+  task('Weihnachtsfeier Team planen', null, 'Niedrig', null);
+  return { customers: Object.keys(cu).length, orders: orders.length, employees: team.length };
 }
 
 // ---- 99_boot.js ----
