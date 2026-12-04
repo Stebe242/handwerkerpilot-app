@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+1aDQNl9YKCMr6duLbOJU+PptepFmEK/NqYSJGh5ZKo='; style-src 'sha256-vSedCABgm8qX+klyL5SXSx5qlibYFuUUg5TIwacXbHI='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gs1T72y6XM6QdyzpO+uzp+FoimeL8rpAO/yCWHTL864='; style-src 'sha256-8xsX8TZ1DlcjpyE7+k5KRe6n+k3kssmquNk4TD32GwY='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -517,6 +517,9 @@ body.kb-open .tabbar,body.kb-open #toasts{display:none}
 body.kb-open dialog[open]{margin-bottom:var(--kb,0px);max-height:calc(100dvh - var(--kb,0px) - 8px)}
 body.kb-open dialog[open] .dlg-form{max-height:calc(100dvh - var(--kb,0px) - 10px)}
 }
+
+/* 1.0.3: Tage mit mehr als 10 Stunden */
+td.over10{color:var(--red);font-weight:700;box-shadow:inset 0 -2px 0 var(--red)}
 </style>
 </head>
 <body class="gated">
@@ -539,7 +542,7 @@ body.kb-open dialog[open] .dlg-form{max-height:calc(100dvh - var(--kb,0px) - 10p
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.2', build: '2026-12-04', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.3', build: '2026-12-04', stage: '' });
 // Herstellerangaben (CRA Anhang II) – vor Veröffentlichung ausfüllen:
 const VENDOR = Object.freeze({
   name: '[Hersteller eintragen]',
@@ -884,7 +887,8 @@ function closeDlg(v) {
   fixViewport();
   if (r) r(v);
 }
-dlg.addEventListener('close', () => { fixViewport(); if (dlgResolve) { const r = dlgResolve; dlgResolve = null; r(null); } });
+// Das close-Ereignis kommt verzögert: Ist inzwischen schon der nächste Dialog offen (Dialog öffnet direkt Folgedialog), gehört es nicht zu diesem.
+dlg.addEventListener('close', () => { fixViewport(); if (dlgResolve && !dlg.open) { const r = dlgResolve; dlgResolve = null; r(null); } });
 // modal(): rendert ein Formular im Dialog. validate(data, form) darf werfen (Fehlertext wird angezeigt) oder ein Ergebnis liefern.
 function modal({ title, body, submit = 'Speichern', cancel = 'Abbrechen', danger = false, wide = false, validate, noFooter = false }) {
   if (dlgResolve) closeDlg(null);
@@ -2357,7 +2361,8 @@ function dashExtras() {
   const offersOpen = state.orders.filter(o => o.offer && (o.offer.status === 'Versendet' || o.offer.status === 'Entwurf'));
   const vol = offersOpen.reduce((s, o) => s + offerCalc(o).net, 0);
   const weekH = state.time.filter(x => x.date >= weekStart(0) && x.date <= addDays(weekStart(0), 6)).reduce((s, x) => s + x.hours, 0);
-  const parts = [];
+  const parts = [], longs = seesLongDays() ? longDays(addDays(t, -13), t) : [];
+  if (longs.length) parts.push(html`<section class="card"><div class="card-head"><h2>Mehr als ${MAX_DAY_H} Stunden am Tag</h2><span class="badge danger">${longs.length}</span></div>${longs.slice(0, 5).map(x => html`<div class="dash-row"><div><strong>${empName(x.emp)}</strong><div class="muted small">${DAYS[(new Date(x.date + 'T12:00:00').getDay() + 6) % 7]}, ${fmtD(x.date)} · alle Aufträge zusammen</div></div><button class="btn small" data-act="times-goto" data-date="${x.date}">${fmtH(x.h)}</button></div>`)}<p class="hint">Letzte 14 Tage. Nach dem Arbeitszeitgesetz sind höchstens ${MAX_DAY_H} Stunden pro Tag erlaubt.</p></section>`);
   if (fu.length) parts.push(html`<section class="card"><div class="card-head"><h2>Angebote nachfassen</h2><span class="badge warn">${fu.length}</span></div>${fu.slice(0, 5).map(o => html`<div class="dash-row"><div><a href="#/order/${o.id}/angebot">${o.offer.number} · ${o.title}</a><div class="muted small">${custName(o)} · versendet vor ${daysSince(o.offer.sentAt)} Tagen · ${eur(offerCalc(o).net)} netto</div></div>${(cust(o.customerId) || {}).phone ? html`<a class="btn small" href="${telHref(cust(o.customerId).phone)}">${icon('phone')} Anrufen</a>` : ''}</div>`)}</section>`);
   if (war.length) parts.push(html`<section class="card"><div class="card-head"><h2>Gewährleistung endet bald</h2><span class="badge">90 Tage</span></div>${war.slice(0, 5).map(x => html`<div class="dash-row"><div><a href="#/order/${x.o.id}/abnahme">${x.o.title}</a><div class="muted small">${custName(x.o)} · Abnahme ${fmtD(x.o.acceptance.date)}</div></div><span class="badge warn">${fmtD(x.end)}</span></div>`)}<p class="hint">Tipp: Vor Ablauf eine Begehung anbieten – gut für Kundenbindung und Folgeaufträge.</p></section>`);
   return html`<div class="metrics">
@@ -2554,6 +2559,17 @@ ACTIONS['mat-del'] = d => { const o = ord(d.order); if (!o) return; o.materials 
 CHANGES['mat-bought'] = el => { const o = ord(el.dataset.order); if (!o) return; o.bought = o.bought.filter(x => x !== el.dataset.id); if (el.checked) o.bought.push(el.dataset.id); persist(); rerender(); };
 
 // ---------- Zeiterfassung ----------
+// Arbeitszeitgesetz: höchstens 10 Stunden je Tag (alle Baustellen zusammen). Chef und Büro bekommen einen Hinweis.
+const MAX_DAY_H = 10;
+const dayHours = (empId, date, skipId) => state.time.filter(t => t.employeeId === empId && t.date === date && t.id !== skipId).reduce((s, t) => s + t.hours, 0);
+const seesLongDays = () => !isWorker();
+function longDays(from, to) {
+  const m = new Map();
+  for (const t of state.time) if (t.date >= from && t.date <= to) { const k = t.employeeId + '|' + t.date; m.set(k, (m.get(k) || 0) + t.hours); }
+  return [...m].filter(([, h]) => h > MAX_DAY_H + 1e-9).map(([k, h]) => { const [emp, date] = k.split('|'); return { emp, date, h: Math.round(h * 100) / 100 }; }).sort((a, b) => b.date.localeCompare(a.date));
+}
+const longText = x => `${empName(x.emp)} am ${DAYS[(new Date(x.date + 'T12:00:00').getDay() + 6) % 7]}, ${fmtD(x.date)}: ${fmtH(x.h)}`;
+ACTIONS['times-goto'] = d => { const diff = Math.round((new Date(d.date + 'T12:00:00') - new Date(weekStart(0) + 'T12:00:00')) / 864e5); ui.week = Math.floor(diff / 7); ui.timesEmp = ''; location.hash = '#/times'; rerender(); };
 function timerFor(empId) { return state.timers.find(t => t.employeeId === empId); }
 function runningMins(t) { return Math.max(0, Math.round((Date.now() - new Date(t.startedAt).getTime()) / 60000)); }
 const fmtRun = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`;
@@ -2591,7 +2607,8 @@ ACTIONS['timer-stop'] = d => {
   const i = state.timers.findIndex(t => t.employeeId === d.emp); if (i < 0) return;
   const [t] = state.timers.splice(i, 1), s = new Date(t.startedAt), e = new Date(), mins = Math.max(1, Math.round((e - s) / 60000));
   state.time.push({ id: uid(), orderId: t.orderId, employeeId: t.employeeId, date: localISO(s), start: hm(s), end: hm(e), pause: 0, hours: Math.round(mins / 60 * 100) / 100, note: '' });
-  persist(); rerender(); toast(`${empName(t.employeeId)}: ${fmtRun(mins)} gebucht.${mins > 360 ? ' Pause ggf. nachtragen.' : ''}`);
+  const day = dayHours(t.employeeId, localISO(s)), over = day > MAX_DAY_H && seesLongDays();
+  persist(); rerender(); toast(`${empName(t.employeeId)}: ${fmtRun(mins)} gebucht.${over ? ` Achtung: ${fmtH(day)} an diesem Tag – mehr als ${MAX_DAY_H} Stunden (Arbeitszeitgesetz).` : mins > 360 ? ' Pause ggf. nachtragen.' : ''}`, over ? 'info' : 'ok');
 };
 async function timeForm(t, preset = {}) {
   const emps = ensureEmployee(), isNew = !t;
@@ -2605,7 +2622,9 @@ async function timeForm(t, preset = {}) {
     validate: dd => { if (!TIME(dd.start) || !TIME(dd.end)) throw new Error('Bitte Beginn und Ende angeben.'); const h = entryHours(dd.start, dd.end, num(dd.pause, 600)); if (!h) throw new Error('Die Arbeitszeit ist 0 – bitte Zeiten prüfen.'); if (h > 16) throw new Error('Mehr als 16 Stunden an einem Tag – bitte Zeiten prüfen.'); return { ...dd, hours: h }; } });
   if (!r) return;
   const data = { employeeId: state.employees.some(e => e.id === r.employeeId) ? r.employeeId : emps[0].id, orderId: ord(r.orderId) ? r.orderId : '', date: D(r.date) || todayISO(), start: TIME(r.start), end: TIME(r.end), pause: Math.round(num(r.pause, 600)), hours: r.hours, note: S(r.note, 300) };
-  const warn = data.hours > 6 && data.pause < 30 ? ' Achtung: Pause unter 30 Minuten.' : data.hours > 9 && data.pause < 45 ? ' Achtung: Pause unter 45 Minuten.' : '';
+  const day = dayHours(data.employeeId, data.date, t ? t.id : null) + data.hours;
+  if (day > MAX_DAY_H && seesLongDays() && !await confirmDlg({ title: `Mehr als ${MAX_DAY_H} Stunden am Tag`, confirm: 'Trotzdem speichern', danger: false, message: `Für „${empName(data.employeeId)}“ wären am ${fmtD(data.date)} insgesamt ${fmtH(day)} gebucht (alle Aufträge zusammen). Nach dem Arbeitszeitgesetz sind höchstens ${MAX_DAY_H} Stunden pro Tag erlaubt. Bitte Zeiten prüfen.` })) return;
+  const warn = (day > MAX_DAY_H && seesLongDays() ? ` Achtung: ${fmtH(day)} an diesem Tag.` : '') + (data.hours > 6 && data.pause < 30 ? ' Achtung: Pause unter 30 Minuten.' : data.hours > 9 && data.pause < 45 ? ' Achtung: Pause unter 45 Minuten.' : '');
   if (isNew) state.time.push({ id: uid(), ...data }); else Object.assign(t, data);
   persist(); rerender(); toast(`${fmtH(data.hours)} gespeichert.${warn}`, warn ? 'info' : 'ok');
 }
@@ -2620,12 +2639,13 @@ CHANGES['order-planned'] = el => { const o = ord(el.dataset.order); if (!o) retu
 ROUTES.times = () => {
   const ws = weekStart(ui.week), we = addDays(ws, 6), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(ws, i));
   const emp = ui.timesEmp, list = state.time.filter(t => t.date >= ws && t.date <= we && (!emp || t.employeeId === emp)).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
-  const emps = [...new Set(list.map(t => t.employeeId))];
+  const emps = [...new Set(list.map(t => t.employeeId))], longs = seesLongDays() ? longDays(ws, we).filter(x => !emp || x.emp === emp) : [];
   return html`${pageHead('Zeiterfassung', 'Arbeitszeiten je Mitarbeiter und Auftrag – Grundlage für Lohn und Nachkalkulation.', html`<button class="btn primary" data-act="time-new">${icon('plus')} Zeit nachtragen</button>`)}
   <section class="card"><div class="toolbar"><div class="actions"><button class="btn small" data-act="week" data-v="-1" aria-label="Vorherige Woche">‹</button><strong>KW ${isoWeek(ws)} · ${fmtD(ws)} – ${fmtD(we)}</strong><button class="btn small" data-act="week" data-v="1" aria-label="Nächste Woche">›</button>${ui.week ? html`<button class="btn small ghost" data-act="week" data-v="0">Heute</button>` : ''}</div>
   <div class="actions"><label class="sr-only" for="t-emp">Mitarbeiter</label><select id="t-emp" data-change="times-emp"><option value="">Alle Mitarbeiter</option>${state.employees.map(e => html`<option value="${e.id}" ${e.id === emp ? 'selected' : ''}>${e.name}</option>`)}</select><button class="btn small" data-act="print-times" ${list.length ? '' : raw('disabled')}>${icon('printer')} Stundenzettel</button><button class="btn small" data-act="csv-times">${icon('download')} CSV</button></div></div>
+  ${longs.length ? html`<div class="alert warn" role="alert"><p><strong>Mehr als ${MAX_DAY_H} Stunden an einem Tag:</strong> ${longs.map(longText).join(' · ')}. Das Arbeitszeitgesetz erlaubt höchstens ${MAX_DAY_H} Stunden pro Tag – bitte prüfen.</p></div>` : ''}
   ${emps.length ? html`<div class="table-wrap"><table class="calc"><thead><tr><th>Mitarbeiter</th>${days.map((d, i) => html`<th class="num ${d === todayISO() ? 'today' : ''}">${DAYS[i]}<br><span class="small muted">${fmtD(d).slice(0, -4)}</span></th>`)}<th class="num">Summe</th></tr></thead><tbody>
-  ${emps.map(e => { const tot = days.map(d => list.filter(t => t.employeeId === e && t.date === d).reduce((s, t) => s + t.hours, 0)); return html`<tr><td><strong>${empName(e)}</strong></td>${tot.map(h => html`<td class="num">${h ? fmtN(h) : '–'}</td>`)}<td class="num"><strong>${fmtN(tot.reduce((a, b) => a + b, 0))}</strong></td></tr>`; })}
+  ${emps.map(e => { const tot = days.map(d => list.filter(t => t.employeeId === e && t.date === d).reduce((s, t) => s + t.hours, 0)); return html`<tr><td><strong>${empName(e)}</strong></td>${tot.map(h => html`<td class="num ${h > MAX_DAY_H && seesLongDays() ? 'over10' : ''}">${h ? fmtN(h) : '–'}${h > MAX_DAY_H && seesLongDays() ? html`<span class="sr-only"> (über ${MAX_DAY_H} Stunden)</span>` : ''}</td>`)}<td class="num"><strong>${fmtN(tot.reduce((a, b) => a + b, 0))}</strong></td></tr>`; })}
   </tbody></table></div>` : empty('Keine Zeiten in dieser Woche')}</section>
   ${list.length ? html`<section class="card"><h2>Einträge</h2><div class="table-wrap"><table class="calc"><thead><tr><th>Datum</th><th>Mitarbeiter</th><th>Auftrag</th><th>Zeit</th><th class="num">Std.</th><th>Notiz</th><th></th></tr></thead><tbody>${list.map(t => timeRow(t))}</tbody></table></div></section>` : ''}`;
 };
