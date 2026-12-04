@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-te0Lww7Xi0tae2quYbONHNyJgefpa7zpJyG6O7sILXE='; style-src 'sha256-Q9O1Koww2L6uQojtZggAEBlvR/ay1hBl6Ej7fufmfOs='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NG8Hkv1dUO4jp6Dxq/vqBuvl2kOFkz9CvhyGbYc/KVE='; style-src 'sha256-yQ79iz9AoAyRrfzznlBuVfoYv8THkJJFyf6SabLH2tc='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -595,6 +595,10 @@ html.ios-app{height:auto;min-height:min(100lvh,calc(100% + env(safe-area-inset-t
 [data-theme=glas][data-tone=hell] .brand-link{background:linear-gradient(180deg,rgba(20,34,52,.92),rgba(12,22,36,.9));border-radius:14px;padding:3px 9px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 12px rgba(20,50,80,.18)}
 /* Reiterleisten nur seitlich wischbar – nicht mehr ein paar Pixel hoch und runter */
 .otabs{overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+/* 1.0.11: iOS 26 legt unter die Statusleiste einen Unschärfe-Verlauf, der ~16 pt über den sicheren Bereich hinausreicht.
+   In der Home-Bildschirm-App beginnt der Kopfzeilen-Inhalt deshalb tiefer, damit Logo und Knöpfe scharf bleiben. */
+@media (max-width:720px) and (display-mode:standalone){.top{padding-top:calc(18px + env(safe-area-inset-top))}}
+@media (max-width:720px){html.ios-app .top{padding-top:calc(18px + env(safe-area-inset-top))}}
 </style>
 </head>
 <body class="gated">
@@ -617,7 +621,7 @@ html.ios-app{height:auto;min-height:min(100lvh,calc(100% + env(safe-area-inset-t
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.10', build: '2026-12-04', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.11', build: '2026-12-04', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
