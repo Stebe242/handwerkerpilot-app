@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SJs8eIN77Mk6R5/CvdmymaYNwpRFzPbN11jOzOPHyC4='; style-src 'sha256-0j7lpBFwPTBPVpwk8dmQBIFLzPEo2JJ2oC0jMGF4p/w='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GAp3OV0aPFOvgevcENHNL85pSRScqHs+ksdhU2nfTKA='; style-src 'sha256-pYXRVpEMWuT5ehaEGIFl7G70G9ohcdAKh6Vc9lQXshQ='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -666,6 +666,9 @@ body.previewing .tabbar{display:none}
 .logo-prev.empty{display:flex;align-items:center;justify-content:center;color:#888;font-size:13px}
 @media (max-width:480px){.logo-box{flex-direction:column}}
 @media (max-width:560px){#pv-bar [data-pv=zoom]{font-size:0;padding-left:12px;padding-right:12px}#pv-bar [data-pv=zoom]::before{content:"🔍";font-size:17px}#pv-bar .pv-title strong{font-size:14px}}
+/* 1.0.14: iOS 26 verwischt einen Streifen unter der Statusleiste – Vorschau-Leiste wie die Kopfzeile tiefer setzen */
+@media (max-width:720px) and (display-mode:standalone){#pv-bar{padding-top:calc(20px + env(safe-area-inset-top))}#print.pdf-measure.pv{padding-top:calc(84px + env(safe-area-inset-top))}}
+@media (max-width:720px){html.ios-app #pv-bar{padding-top:calc(20px + env(safe-area-inset-top))}html.ios-app #print.pdf-measure.pv{padding-top:calc(84px + env(safe-area-inset-top))}}
 </style>
 </head>
 <body class="gated">
@@ -689,7 +692,7 @@ body.previewing .tabbar{display:none}
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.13', build: '2026-12-04', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.14', build: '2026-12-04', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
