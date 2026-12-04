@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KVFSvckgkd8CYUQP6G7H7kPO9/+UFcjrFmUFNMpgVig='; style-src 'sha256-Q9O1Koww2L6uQojtZggAEBlvR/ay1hBl6Ej7fufmfOs='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-te0Lww7Xi0tae2quYbONHNyJgefpa7zpJyG6O7sILXE='; style-src 'sha256-Q9O1Koww2L6uQojtZggAEBlvR/ay1hBl6Ej7fufmfOs='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -617,14 +617,14 @@ html.ios-app{height:auto;min-height:min(100lvh,calc(100% + env(safe-area-inset-t
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.9', build: '2026-12-04', stage: '' });
-// Herstellerangaben (CRA Anhang II) – vor Veröffentlichung ausfüllen:
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.10', build: '2026-12-04', stage: '' });
+// Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
-  name: '[Hersteller eintragen]',
-  address: '[Anschrift eintragen]',
-  security: '[security@ihre-domain.de]',
-  web: '[https://ihre-domain.de]',
-  supportUntil: '[Supportende eintragen, z. B. 31.12.2031]'
+  name: 'Stephan Zander',
+  address: 'Königspfad 13, 52353 Düren',
+  security: 'support@handwerkerpilot.de',
+  web: 'https://stebe242.github.io/handwerkerpilot-app/',
+  supportUntil: '31.12.2031'
 });
 const LIMITS = Object.freeze({ photoIn: 40 * 1024 * 1024, edge: 1600, quality: 0.8, restore: 700 * 1024 * 1024, audit: 300, short: 200, long: 5000, minPw: 8 });
 const KDF_ITER = 600000;
@@ -1515,7 +1515,7 @@ ROUTES.info = () => {
   return html`${pageHead('Info & Sicherheit', 'Produktinformationen, Sicherheitsfunktionen und Datenschutz.')}
   ${age > 180 ? html`<div class="alert warn"><p>Diese Version ist ${age} Tage alt. Bitte prüfen Sie, ob eine neuere Version mit Sicherheitsupdates verfügbar ist.</p></div>` : ''}
   <div class="grid2">
-  <section class="card"><h2>Produkt</h2><dl class="dl"><dt>Produkt</dt><dd>${APP.name}</dd><dt>Version</dt><dd>${APP.version}${APP.stage ? ` (${APP.stage})` : ''}</dd><dt>Build-Datum</dt><dd>${fmtD(APP.build)}</dd><dt>Hersteller</dt><dd>${ph(VENDOR.name)}<br>${ph(VENDOR.address)}</dd><dt>Website / Updates</dt><dd>${ph(VENDOR.web)}</dd><dt>Sicherheitsupdates bis</dt><dd>${ph(VENDOR.supportUntil)}</dd><dt>Sicherheitslücke melden</dt><dd>${ph(VENDOR.security)}</dd></dl>
+  <section class="card"><h2>Produkt</h2><dl class="dl"><dt>Produkt</dt><dd>${APP.name}</dd><dt>Version</dt><dd>${APP.version}${APP.stage ? ` (${APP.stage})` : ''}</dd><dt>Build-Datum</dt><dd>${fmtD(APP.build)}</dd><dt>Hersteller</dt><dd>${ph(VENDOR.name)}<br>${ph(VENDOR.address)}</dd><dt>Website / Updates</dt><dd>${/^https:\/\//.test(VENDOR.web) ? html`<a href="${VENDOR.web}" target="_blank" rel="noopener">${VENDOR.web.replace(/^https:\/\//, '').replace(/\/$/, '')}</a>` : ph(VENDOR.web)}</dd><dt>Sicherheitsupdates bis</dt><dd>${ph(VENDOR.supportUntil)}</dd><dt>Sicherheitslücke melden</dt><dd>${/^[^\s@\[]+@[^\s@]+$/.test(VENDOR.security) ? html`<a href="mailto:${VENDOR.security}">${VENDOR.security}</a>` : ph(VENDOR.security)}</dd></dl>
   <p class="hint">Bestimmungsgemäße Verwendung: Organisation von Aufträgen, Kunden, Aufgaben, Checklisten, Fotodokumentation, Aufmaß, Angeboten, Zeiterfassung, Bautagebuch und Abnahmen in Handwerksbetrieben – auf einem einzelnen Gerät oder im Team mit verschlüsseltem Abgleich. Nicht für die Speicherung besonderer Kategorien personenbezogener Daten (z. B. Gesundheitsdaten) vorgesehen.</p></section>
   <section class="card"><h2>Sicherheitsfunktionen</h2><ul class="ok-list">
     <li>Verschlüsselung aller Daten und Fotos auf dem Gerät mit Passwort (AES-256-GCM)${meta && meta.encrypted ? '' : html` – <strong>derzeit nicht aktiv</strong>, <a href="#/settings">aktivieren</a>`}</li>
