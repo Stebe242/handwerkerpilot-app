@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NWDxSoo5RFirgWxrAKAjMfTMAjNba71r4Y2pxdtKg2s='; style-src 'sha256-pYXRVpEMWuT5ehaEGIFl7G70G9ohcdAKh6Vc9lQXshQ='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-92lzBGPsbgmLaSB37KcUemTupNHtOoVrkpY90Opbcqc='; style-src 'sha256-LKYRaB+tltM9CUQ/NsJMb999BlXRZbdrqLCYVRp3hd4='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -669,6 +669,10 @@ body.previewing .tabbar{display:none}
 /* 1.0.14: iOS 26 verwischt einen Streifen unter der Statusleiste – Vorschau-Leiste wie die Kopfzeile tiefer setzen */
 @media (max-width:720px) and (display-mode:standalone){#pv-bar{padding-top:calc(20px + env(safe-area-inset-top))}#print.pdf-measure.pv{padding-top:calc(84px + env(safe-area-inset-top))}}
 @media (max-width:720px){html.ios-app #pv-bar{padding-top:calc(20px + env(safe-area-inset-top))}html.ios-app #print.pdf-measure.pv{padding-top:calc(84px + env(safe-area-inset-top))}}
+/* 1.0.16: Face ID */
+.bio-btn{width:100%;margin-top:8px}
+.gate-or{text-align:center;color:var(--muted);font-size:13px;margin:14px 0 4px}
+.bio-box{border-top:1px solid var(--line);padding-top:14px}.bio-box h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:16px}
 </style>
 </head>
 <body class="gated">
@@ -692,7 +696,7 @@ body.previewing .tabbar{display:none}
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.15', build: '2026-12-04', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.16', build: '2026-12-04', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -1586,7 +1590,7 @@ ROUTES.settings = () => {
   <section class="card"><h2>Sicherheit</h2>
     ${meta && meta.encrypted ? html`<div class="alert ok"><p><strong>Passwortschutz aktiv.</strong> Alle Daten und Fotos sind auf diesem Gerät verschlüsselt (AES-256-GCM, Schlüsselableitung PBKDF2-SHA256 mit ${KDF_ITER.toLocaleString('de-DE')} Runden).</p></div>
       <label for="alock">Automatisch sperren nach Inaktivität</label><select id="alock" data-change="autolock">${AUTOLOCK.map(m => html`<option value="${m}" ${m === s.autoLockMin ? 'selected' : ''}>${m ? m + ' Minuten' : 'Nie (nicht empfohlen)'}</option>`)}</select>
-      ${cloudOn() ? html`<div class="row-actions"><button class="btn" data-act="lock">${icon('lock')} Jetzt sperren</button></div><p class="hint">Ihr Passwort schützt dieses Gerät und ist zugleich Ihr Zugang zum Betrieb. Es verlässt das Gerät nie.</p>` : html`<div class="row-actions"><button class="btn" data-act="lock">${icon('lock')} Jetzt sperren</button><button class="btn" data-act="pw-change">Passwort ändern</button><button class="btn ghost" data-act="pw-disable">Passwortschutz deaktivieren</button></div>`}`
+      ${cloudOn() ? html`<div class="row-actions"><button class="btn" data-act="lock">${icon('lock')} Jetzt sperren</button></div><p class="hint">Ihr Passwort schützt dieses Gerät und ist zugleich Ihr Zugang zum Betrieb. Es verlässt das Gerät nie.</p>` : html`<div class="row-actions"><button class="btn" data-act="lock">${icon('lock')} Jetzt sperren</button><button class="btn" data-act="pw-change">Passwort ändern</button><button class="btn ghost" data-act="pw-disable">Passwortschutz deaktivieren</button></div>`}${bioSettingsTpl()}`
     : html`<div class="alert danger"><p><strong>Kein Passwortschutz.</strong> Jeder mit Zugriff auf dieses Gerät und diesen Browser kann die Kundendaten lesen.</p></div><button class="btn primary" data-act="pw-enable">${icon('lock')} Passwortschutz aktivieren</button>`}
   </section></div>
   <div class="grid2">
@@ -2138,7 +2142,7 @@ ACTIONS['pw-change'] = async () => {
   const r = await modal({ title: 'Passwort ändern', submit: 'Passwort ändern', body: html`<label for="cur-pw">Aktuelles Passwort</label><input id="cur-pw" name="cur" type="password" autocomplete="current-password" required maxlength="200"><div class="mt">${pwFields('ch')}</div>`,
     validate: async d => { checkNewPw(d); if (d.pw === d.cur) throw new Error('Das neue Passwort muss sich vom alten unterscheiden.'); const k = await unwrapDek(meta, d.cur, true); return { key: k, pw: d.pw }; } });
   if (!r) return;
-  const p = await newProtection(r.pw, r.key);
+  const p = await newProtection(r.pw, r.key); if (meta.bio) p.meta.bio = meta.bio; // Face ID bleibt gültig (gleicher Datenschlüssel)
   await idbPut('meta', p.meta); meta = p.meta; dek = p.dek;
   audit('Passwort geändert'); await persist(); toast('Passwort geändert.');
 };
@@ -2187,10 +2191,12 @@ function showGate(tpl, wide) {
 }
 function hideGate() { document.body.classList.remove('gated'); $('#gate').hidden = true; render('#gate', raw('')); }
 function showLock() {
-  showGate(html`<h1>${icon('lock')} Gesperrt</h1><p class="muted">Ihre Daten sind verschlüsselt. Bitte Passwort eingeben.</p>
-  <form data-form="unlock" class="stack"><label for="ul-pw">Passwort</label><input id="ul-pw" name="pw" type="password" autocomplete="current-password" required maxlength="200"><p class="form-error" id="ul-err" role="alert" hidden></p><button class="btn primary big" type="submit">Entsperren</button></form>
+  showGate(html`<h1>${icon('lock')} Gesperrt</h1><p class="muted">Ihre Daten sind verschlüsselt. Bitte ${bioOn() ? `mit ${BIO_NAME()} oder Passwort` : 'Passwort eingeben'}.</p>
+  ${bioOn() ? html`<button type="button" class="btn primary big bio-btn" data-act="bio-unlock">${icon('lock')} Mit ${BIO_NAME()} entsperren</button><p class="gate-or">oder mit Passwort</p>` : ''}
+  <form data-form="unlock" class="stack"><label for="ul-pw">Passwort</label><input id="ul-pw" name="pw" type="password" autocomplete="current-password" required maxlength="200"><p class="form-error" id="ul-err" role="alert" hidden></p><button class="btn ${bioOn() ? '' : 'primary'} big" type="submit">Entsperren</button></form>
   <details class="adv"><summary>Passwort vergessen?</summary><p class="hint">Das Passwort kann aus Sicherheitsgründen nicht zurückgesetzt werden – auch nicht vom Hersteller. Sie können die App zurücksetzen (alle Daten auf diesem Gerät werden gelöscht) und anschließend ein Backup wiederherstellen.</p><button class="btn small danger" data-act="gate-reset">App zurücksetzen …</button></details>
   <p class="fine">${APP.name} ${APP.version}${APP.stage ? ` · ${APP.stage}` : ''}</p>`);
+  if (bioOn() && document.visibilityState === 'visible') setTimeout(() => { if ($('.bio-btn')) ACTIONS['bio-unlock']({ auto: true }).catch(() => {}); }, 350);
 }
 FORMS['unlock'] = async (d, f) => {
   const err = $('#ul-err'), btn = f.querySelector('button[type=submit]');
@@ -4791,6 +4797,79 @@ ACTIONS['inv-pick'] = async d => {
   if (draft && r.kind === 'auto') { ui.invOpen = draft.id; go(`#/order/${o.id}/rechnung`); scrollToInv(draft.id); toast('Zu diesem Auftrag gibt es bereits einen Rechnungsentwurf – hier können Sie weitermachen.', 'info'); return; }
   return ACTIONS['inv-new']({ order: o.id, kind });
 };
+
+// ---- 14_bio.js ----
+// ===================== Face ID / Touch ID / Fingerabdruck (WebAuthn mit PRF) =====================
+// Ein Passkey nur für dieses Gerät liefert über die PRF-Erweiterung ein Geheimnis, das nur nach erfolgreicher
+// biometrischer Prüfung herausgegeben wird. Daraus wird (HKDF-SHA256) ein Schlüssel abgeleitet, der den Datenschlüssel
+// zusätzlich verpackt (meta.bio). Das Passwort bleibt immer gültig. Nichts davon verlässt das Gerät.
+const BIO_NAME = () => isIOS() ? 'Face ID / Touch ID' : /Mac/.test(navigator.platform) ? 'Touch ID' : /Android/.test(navigator.userAgent) ? 'Fingerabdruck' : 'Windows Hello / Fingerabdruck';
+const bioOn = () => !!(meta && meta.encrypted && meta.bio && meta.bio.wrap);
+async function bioSupported() {
+  if (!window.PublicKeyCredential || !navigator.credentials || !window.isSecureContext) return false;
+  try { if (!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()) return false; } catch { return false; }
+  if (PublicKeyCredential.getClientCapabilities) { try { const c = await PublicKeyCredential.getClientCapabilities(); if (c && c['extension:prf'] === false) return false; } catch { /* unbekannt – beim Einrichten prüfen */ } }
+  return true;
+}
+async function bioKek(prfOut, salt) {
+  const base = await crypto.subtle.importKey('raw', prfOut, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode('HandwerkerPilot bio-unlock v1') }, base, { name: 'AES-GCM', length: 256 }, false, ['wrapKey', 'unwrapKey']);
+}
+const bioErr = e => e && e.name === 'NotAllowedError' ? new Error(`${BIO_NAME()} wurde abgebrochen oder nicht erkannt.`) : e && e.name === 'InvalidStateError' ? new Error('Auf diesem Gerät ist bereits ein Schlüssel eingerichtet. Bitte erneut versuchen.') : new Error(`${BIO_NAME()} ist nicht verfügbar: ${msgOf(e)}`);
+async function bioAssert(credId, salt) {
+  let cred;
+  try { cred = await navigator.credentials.get({ publicKey: { challenge: rand(32), allowCredentials: [{ type: 'public-key', id: credId, transports: ['internal'] }], userVerification: 'required', timeout: 60000, extensions: { prf: { eval: { first: salt } } } } }); }
+  catch (e) { throw bioErr(e); }
+  const r = cred && cred.getClientExtensionResults().prf;
+  if (!r || !r.results || !r.results.first) throw new Error(`Dieses Gerät unterstützt das sichere Entsperren mit ${BIO_NAME()} noch nicht (ab iOS 18 / aktuellem Chrome). Bitte das Passwort verwenden.`);
+  return new Uint8Array(r.results.first);
+}
+async function bioEnable(extractableDek) {
+  const salt = rand(32), user = rand(16); let cred;
+  try {
+    cred = await navigator.credentials.create({ publicKey: { rp: { name: 'HandwerkerPilot' }, user: { id: user, name: (state && state.settings.company) || 'HandwerkerPilot', displayName: `HandwerkerPilot – ${(state && state.settings.company) || 'Entsperren'}` },
+      challenge: rand(32), pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], timeout: 60000, attestation: 'none',
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, extensions: { prf: { eval: { first: salt } } } } });
+  } catch (e) { throw bioErr(e); }
+  const credId = new Uint8Array(cred.rawId), ext = cred.getClientExtensionResults().prf;
+  if (ext && ext.enabled === false) throw new Error(`Dieses Gerät unterstützt das sichere Entsperren mit ${BIO_NAME()} noch nicht (ab iOS 18 / aktuellem Chrome).`);
+  // Manche Geräte liefern das Geheimnis schon beim Anlegen, sonst einmal bestätigen
+  const out = ext && ext.results && ext.results.first ? new Uint8Array(ext.results.first) : await bioAssert(credId, salt);
+  const iv = rand(12), wrapped = new Uint8Array(await crypto.subtle.wrapKey('raw', extractableDek, await bioKek(out, salt), { name: 'AES-GCM', iv }));
+  return { credId, salt, wrap: { iv, wrapped }, createdAt: nowISO() };
+}
+async function bioUnlock() {
+  const b = meta.bio, out = await bioAssert(b.credId, b.salt);
+  try { return await crypto.subtle.unwrapKey('raw', b.wrap.wrapped, await bioKek(out, b.salt), { name: 'AES-GCM', iv: b.wrap.iv }, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']); }
+  catch { throw new Error(`Entsperren mit ${BIO_NAME()} fehlgeschlagen. Bitte das Passwort verwenden.`); }
+}
+let bioBusy = false;
+ACTIONS['bio-unlock'] = async (d = {}) => {
+  if (bioBusy || !bioOn()) return; bioBusy = true; const err = $('#ul-err');
+  try { dek = await bioUnlock(); await openData(); }
+  catch (e) { dek = null; if (err && !d.auto) { err.textContent = msgOf(e); err.hidden = false; } }
+  finally { bioBusy = false; }
+};
+ACTIONS['bio-enable'] = async () => {
+  if (!await bioSupported()) throw new Error(`Auf diesem Gerät bzw. in diesem Browser ist ${BIO_NAME()} für Web-Apps nicht verfügbar.`);
+  const r = await modal({ title: `${BIO_NAME()} einrichten`, submit: 'Weiter', body: html`<p>Künftig können Sie die App mit ${BIO_NAME()} entsperren. Das Passwort bleibt gültig und wird z. B. nach einem Neustart des Geräts weiterhin akzeptiert.</p><p class="small muted">Es wird ein Schlüssel nur für dieses Gerät angelegt. Ihr Gesicht bzw. Fingerabdruck wird dabei nie an die App übergeben.</p><label for="bio-pw">Passwort zur Bestätigung</label><input id="bio-pw" name="pw" type="password" autocomplete="current-password" required maxlength="200">`,
+    validate: async d => ({ key: await unwrapDek(meta, d.pw, true) }) });
+  if (!r) return;
+  const bio = await bioEnable(r.key);
+  meta = { ...meta, bio }; await idbPut('meta', meta);
+  audit(`${BIO_NAME()} eingerichtet`); rerender(); toast(`${BIO_NAME()} ist eingerichtet. Beim nächsten Sperren einfach ${BIO_NAME()} verwenden.`);
+};
+ACTIONS['bio-disable'] = async () => {
+  if (!await confirmDlg({ title: `${BIO_NAME()} ausschalten?`, message: 'Die App lässt sich dann nur noch mit dem Passwort entsperren. Den angelegten Schlüssel können Sie zusätzlich in den Passwort-Einstellungen des Geräts löschen.', confirm: 'Ausschalten' })) return;
+  const m = { ...meta }; delete m.bio; meta = m; await idbPut('meta', meta);
+  audit(`${BIO_NAME()} ausgeschaltet`); rerender(); toast(`${BIO_NAME()} ist ausgeschaltet.`);
+};
+function bioSettingsTpl() {
+  if (!meta || !meta.encrypted) return '';
+  return html`<div class="bio-box mt"><h3>${icon('lock')} Entsperren mit ${BIO_NAME()}</h3>${bioOn()
+    ? html`<p class="small"><span class="badge ok">aktiv</span> seit ${fmtD((meta.bio.createdAt || '').slice(0, 10))} auf diesem Gerät.</p><div class="row-actions"><button class="btn ghost" data-act="bio-disable">Ausschalten</button></div>`
+    : html`<p class="small muted">Schneller entsperren ohne Passwort-Eingabe. Benötigt iOS 18 oder neuer bzw. einen aktuellen Browser.</p><div class="row-actions"><button class="btn" data-act="bio-enable">${icon('lock')} ${BIO_NAME()} einrichten</button></div>`}</div>`;
+}
 
 // ---- 99_boot.js ----
 // ===================== Start =====================
