@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6bMYCPKN2bjEFFTwdNV3Ru7vsKTj0WKi0il5urA1mlE='; style-src 'sha256-77o2hxLxTuOetNH/u+DEFsPJX/eY6A8LPPQE3RaTv98='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KxhvCu//wzJ0dIDSaOF0F7w+M+61wGpl242nPcC+oTI='; style-src 'sha256-77o2hxLxTuOetNH/u+DEFsPJX/eY6A8LPPQE3RaTv98='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -553,7 +553,7 @@ html.ios-app{height:auto;min-height:min(100lvh,calc(100% + env(safe-area-inset-t
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.6', build: '2026-12-04', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.7', build: '2026-12-04', stage: '' });
 // Herstellerangaben (CRA Anhang II) – vor Veröffentlichung ausfüllen:
 const VENDOR = Object.freeze({
   name: '[Hersteller eintragen]',
@@ -1041,7 +1041,7 @@ window.addEventListener('hashchange', () => { closeNav(parseHash().name === 'sea
 const ACTIONS = {}, CHANGES = {}, INPUTS = {}, FORMS = {};
 document.addEventListener('click', e => {
   const goEl = e.target.closest('[data-go]');
-  if (goEl) { e.preventDefault(); go('#/' + goEl.dataset.go); return; }
+  if (goEl) { e.preventDefault(); if (goEl.dataset.go === 'orders') { ui.oFilter = goEl.dataset.filter || 'Alle'; ui.oQuery = ''; } else if (goEl.dataset.go === 'offers') ui.offFilter = goEl.dataset.filter || 'Alle'; go('#/' + goEl.dataset.go); return; }
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
   const fn = ACTIONS[b.dataset.act]; if (!fn) return;
@@ -1263,13 +1263,13 @@ ROUTES.dashboard = () => {
   const h = new Date().getHours(), greet = h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
   const owner = (st.settings.owner || '').trim().split(/\s+/)[0];
   const isEmpty = !st.orders.length && !st.customers.length;
-  const metric = (label, value, goTo, warn, link) => html`<button class="metric ${warn ? 'warn' : ''}" data-go="${goTo}"><span class="metric-label">${label}</span><span class="metric-value">${value}</span><span class="metric-link">${link} →</span></button>`;
+  const metric = (label, value, goTo, warn, link, filter = '') => html`<button class="metric ${warn ? 'warn' : ''}" data-go="${goTo}" data-filter="${filter}"><span class="metric-label">${label}</span><span class="metric-value">${value}</span><span class="metric-link">${link} →</span></button>`;
   const stat = (label, value) => html`<div class="metric static"><span class="metric-label">${label}</span><span class="metric-value">${value}</span></div>`;
   return html`${pageHead(`${greet}${owner ? ', ' + owner : ''}!`, fmtLong(new Date()), newOrderBtn())}
   ${backupDue() ? html`<div class="alert warn"><p><strong>Backup empfohlen:</strong> ${st.settings.lastBackupAt ? `Die letzte Sicherung ist ${daysSince(st.settings.lastBackupAt)} Tage alt.` : 'Es wurde noch kein Backup erstellt.'} Ihre Daten liegen nur auf diesem Gerät.</p><button class="btn small" data-go="backup">Jetzt sichern</button></div>` : ''}
   ${isEmpty ? html`<section class="card"><h2>Willkommen bei HandwerkerPilot 👋</h2><p class="muted">In drei Schritten startklar:</p><ol class="steps"><li><a href="#/settings">Betriebsdaten eintragen</a> – erscheinen auf Ausdrucken und Berichten.</li><li><a href="#/customers">Ersten Kunden anlegen</a>.</li><li>Einen Auftrag anlegen und Checkliste, Aufgaben und Fotos zuordnen.</li></ol><div class="row-actions"><button class="btn primary" data-act="customer-new">${icon('plus')} Ersten Kunden anlegen</button><button class="btn ghost" data-act="demo-load">Mit Beispieldaten ausprobieren</button></div></section>` : ''}
   <div class="metrics">${metric('Aktive Baustellen', active.length, 'sites', false, 'Baustellen ansehen')}${metric('Offene Angebote / pausiert', planned.length, 'orders', false, 'Aufträge ansehen')}${metric('Offene Aufgaben', open.length, 'tasks', false, 'Aufgaben ansehen')}${metric('Überfällige Aufgaben', over.length, 'tasks', over.length > 0, 'Jetzt prüfen')}</div>
-  <div class="metrics">${stat('Kunden', st.customers.length)}${metric('Offene Checklisten', cls.length, 'checklists', false, 'Checklisten ansehen')}${stat('Termine nächste 7 Tage', events.length)}${stat('Abgeschlossene Aufträge', done.length)}</div>
+  <div class="metrics">${isWorker() ? stat('Kunden', st.customers.length) : metric('Kunden', st.customers.length, 'customers', false, 'Kunden ansehen')}${metric('Offene Checklisten', cls.length, 'checklists', false, 'Checklisten ansehen')}${metric('Termine nächste 7 Tage', events.length, 'plan', false, 'Wochenplan ansehen')}${metric('Abgeschlossene Aufträge', done.length, 'orders', false, 'Erledigte ansehen', 'Erledigt')}</div>
   ${dashExtras()}
   <div class="grid2">
     <section class="card"><div class="card-head"><h2>Nächste Termine</h2><span class="badge">7 Tage</span></div>${events.length ? events.slice(0, 8).map(ev => html`<div class="dash-row"><div>${ev.o ? html`<a href="#/order/${ev.o.id}">${ev.o.title}</a><div class="muted small">${custName(ev.o)} · ${ev.label}</div>` : html`<strong>${ev.task.text}</strong><div class="muted small">${ev.label}</div>`}</div><span class="badge">${fmtD(ev.d)}</span></div>`) : html`<p class="muted">Keine Termine in den nächsten 7 Tagen.</p>`}</section>
@@ -2380,7 +2380,7 @@ function dashExtras() {
   if (war.length) parts.push(html`<section class="card"><div class="card-head"><h2>Gewährleistung endet bald</h2><span class="badge">90 Tage</span></div>${war.slice(0, 5).map(x => html`<div class="dash-row"><div><a href="#/order/${x.o.id}/abnahme">${x.o.title}</a><div class="muted small">${custName(x.o)} · Abnahme ${fmtD(x.o.acceptance.date)}</div></div><span class="badge warn">${fmtD(x.end)}</span></div>`)}<p class="hint">Tipp: Vor Ablauf eine Begehung anbieten – gut für Kundenbindung und Folgeaufträge.</p></section>`);
   return html`<div class="metrics">
     <button class="metric" data-go="offers"><span class="metric-label">Offene Angebote (netto)</span><span class="metric-value">${eur(vol)}</span><span class="metric-link">${offersOpen.length} Angebot${offersOpen.length === 1 ? '' : 'e'} →</span></button>
-    <button class="metric ${fu.length ? 'warn' : ''}" data-go="offers"><span class="metric-label">Angebote nachfassen</span><span class="metric-value">${fu.length}</span><span class="metric-link">Angebote ansehen →</span></button>
+    <button class="metric ${fu.length ? 'warn' : ''}" data-go="offers" data-filter="Nachfassen"><span class="metric-label">Angebote nachfassen</span><span class="metric-value">${fu.length}</span><span class="metric-link">Angebote ansehen →</span></button>
     <button class="metric" data-go="times"><span class="metric-label">Stunden diese Woche</span><span class="metric-value">${fmtN(weekH, 1)}</span><span class="metric-link">Zeiterfassung →</span></button>
     <button class="metric" data-go="plan"><span class="metric-label">Wochenplan</span><span class="metric-value">KW ${isoWeek(todayISO())}</span><span class="metric-link">Planung ansehen →</span></button></div>
   ${parts.length ? html`<div class="grid2">${parts}</div>` : ''}`;
