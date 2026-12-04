@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NG8Hkv1dUO4jp6Dxq/vqBuvl2kOFkz9CvhyGbYc/KVE='; style-src 'sha256-yQ79iz9AoAyRrfzznlBuVfoYv8THkJJFyf6SabLH2tc='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Gmq1KCNToc9JRJcDjt1q+ggsZZf8vKSqhOiZ/Be5k5I='; style-src 'sha256-HYOZMEumUEhZdutl2HsbGvhbCikir8JVMsLrfku1Ths='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -599,6 +599,37 @@ html.ios-app{height:auto;min-height:min(100lvh,calc(100% + env(safe-area-inset-t
    In der Home-Bildschirm-App beginnt der Kopfzeilen-Inhalt deshalb tiefer, damit Logo und Knöpfe scharf bleiben. */
 @media (max-width:720px) and (display-mode:standalone){.top{padding-top:calc(18px + env(safe-area-inset-top))}}
 @media (max-width:720px){html.ios-app .top{padding-top:calc(18px + env(safe-area-inset-top))}}
+
+/* 1.0.12: Druckansicht für die PDF-Erzeugung auf dem Bildschirm (unsichtbar) aufbauen – gleiche Regeln wie beim Drucken */
+#print.pdf-measure{display:block!important;position:fixed;left:-30000px;top:0;width:680px;background:#fff;color:#111;z-index:-1;pointer-events:none}
+#print.pdf-measure{font:10.5pt/1.45 Arial,Helvetica,sans-serif;color:#111}
+#print.pdf-measure h1{font-size:17pt;margin:0 0 4px;color:#111}
+#print.pdf-measure h2{font-size:12.5pt;margin:16px 0 6px;border-bottom:1px solid #999;padding-bottom:3px;color:#111}
+#print.pdf-measure h3{font-size:11pt;margin:10px 0 4px;color:#111}
+#print.pdf-measure table{width:100%;border-collapse:collapse;font-size:9.5pt}
+#print.pdf-measure th,#print.pdf-measure td{border:1px solid #aaa;padding:4px 6px;text-align:left;vertical-align:top;color:#111}
+#print.pdf-measure th{background:#eee}
+#print.pdf-measure .p-head{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #333;padding-bottom:8px;margin-bottom:12px}
+#print.pdf-measure .p-company{text-align:right;font-size:9pt}
+#print.pdf-measure .p-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#print.pdf-measure figure{margin:0;break-inside:avoid}
+#print.pdf-measure figure img{width:100%;height:auto;max-height:62mm;object-fit:contain;border:1px solid #ccc}
+#print.pdf-measure figcaption{font-size:8.5pt}
+#print.pdf-measure .sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:46px;break-inside:avoid}
+#print.pdf-measure .sign div{border-top:1px solid #333;padding-top:4px;font-size:9pt}
+#print.pdf-measure .p-foot{margin-top:24px;font-size:8pt;color:#555}
+#print.pdf-measure tr,#print.pdf-measure .p-item{break-inside:avoid}
+#print.pdf-measure .p-letter{display:flex;justify-content:space-between;gap:24px;margin-bottom:18px}
+#print.pdf-measure .p-addr{padding-top:22mm;min-height:52mm;font-size:10.5pt}
+#print.pdf-measure .p-sender{font-size:7.5pt;text-decoration:underline;margin-bottom:4px;color:#333}
+#print.pdf-measure .p-meta{width:auto;margin-top:10px;margin-left:auto;font-size:9pt}#print.pdf-measure .p-meta td{border:0;padding:1px 0 1px 10px}
+#print.pdf-measure .p-items td.r,#print.pdf-measure .p-items th.r,#print.pdf-measure td.r,#print.pdf-measure th.r,#print.pdf-measure .p-sum td.r{text-align:right}
+#print.pdf-measure .p-sum{width:auto;min-width:85mm;margin:10px 0 14px auto}#print.pdf-measure .p-sum td{border:0;border-bottom:1px solid #ccc}
+#print.pdf-measure .p-total td{font-weight:700;border-top:2px solid #333;border-bottom:2px solid #333}
+#print.pdf-measure .p-sig{max-height:28mm;max-width:80mm}
+#print.pdf-measure .p-break{break-before:page}
+#print.pdf-measure .prewrap{white-space:pre-wrap}
+#print.pdf-measure,#print.pdf-measure *{font-family:Helvetica,Arial,sans-serif!important;letter-spacing:normal!important}
 </style>
 </head>
 <body class="gated">
@@ -621,7 +652,7 @@ html.ios-app{height:auto;min-height:min(100lvh,calc(100% + env(safe-area-inset-t
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.11', build: '2026-12-04', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.12', build: '2026-12-04', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -1056,13 +1087,23 @@ function renderNav(active) {
   render('#nav', html`<div class="nav-sheet-head"><strong>Menü <span class="muted small">· Version ${APP.version}</span></strong><button type="button" class="icon-btn" data-act="nav-close" aria-label="Menü schließen">×</button></div>${navItems().map(n => n ? html`<a href="#/${n[0]}" data-nav="${n[0]}" class="${n[0] === active ? 'active' : ''}" ${n[0] === active ? raw('aria-current="page"') : ''}>${icon(n[2])}<span>${n[1]}</span>${n[0] === 'tasks' && over ? html`<span class="nav-badge" title="Überfällige Aufgaben">${over}</span>` : ''}${n[0] === 'offers' && followUps().length ? html`<span class="nav-badge" title="Angebote nachfassen">${followUps().length}</span>` : ''}${n[0] === 'backup' && backupWarn ? html`<span class="nav-badge" title="Backup fällig">!</span>` : ''}</a>` : raw('<div class="nav-sep" role="separator"></div>'))}`);
 }
 const TITLES = { dashboard: 'Dashboard', orders: 'Aufträge', order: 'Auftrag', sites: 'BaustellenPilot', customers: 'Kunden', customer: 'Kunde', tasks: 'Aufgaben', checklists: 'Checklisten', photos: 'Fotodokumentation', exports: 'Export & Druck', backup: 'Datensicherung', settings: 'Einstellungen', info: 'Info & Sicherheit', search: 'Suche', offers: 'Angebote', plan: 'Wochenplan', times: 'Zeiterfassung', catalog: 'Leistungen & Preise' };
+// Reiterleiste (z. B. im Auftrag): nach dem Neuaufbau nicht wieder links anfangen – der aktive Reiter bleibt sichtbar.
+function keepTabInView(prevX) {
+  const bar = $('#view .otabs'); if (!bar) return;
+  bar.scrollLeft = prevX;
+  const a = bar.querySelector('a.active'); if (!a) return;
+  const l = a.offsetLeft - bar.offsetLeft, r = l + a.offsetWidth, pad = 24;
+  if (l < bar.scrollLeft + pad || r > bar.scrollLeft + bar.clientWidth - pad) bar.scrollLeft = Math.max(0, l - (bar.clientWidth - a.offsetWidth) / 2);
+}
 function renderView() {
   if (!state || blockSaves) return;
   let { name, arg } = parseHash();
   if (!routeAllowed(name)) name = 'dashboard';
   const active = { order: 'orders', customer: 'customers', search: '' }[name] ?? name;
   renderNav(active);
+  const oldTabs = $('#view .otabs'), tabsX = oldTabs ? oldTabs.scrollLeft : 0;
   render('#view', ROUTES[name](arg));
+  keepTabInView(tabsX);
   document.title = `${TITLES[name] || ''} · HandwerkerPilot`;
   afterRender();
   if (name === 'settings') { renderStorageInfo(); renderTeamBox(); }
@@ -1077,7 +1118,8 @@ function rerender() {
     for (const k of keys) { const v = a.getAttribute(k); if (v) { sel = `[${k}="${CSS.escape(v)}"]` + (a.dataset.id ? `[data-id="${CSS.escape(a.dataset.id)}"]` : ''); break; } }
   }
   renderView();
-  if (sel) { const el = document.querySelector('#view ' + sel); if (el) el.focus({ preventScroll: true }); }
+  // Auf Touch-Geräten Eingabefelder und Auswahllisten nicht neu fokussieren – sonst öffnet iOS die Liste bzw. Tastatur sofort wieder.
+  if (sel) { const el = document.querySelector('#view ' + sel); if (el && !(TOUCH() && isField(el))) el.focus({ preventScroll: true }); }
 }
 // Tabellen auf dem Handy als Karten darstellen: jede Zelle erhält die Spaltenüberschrift als Beschriftung
 function stackTables(root) {
@@ -1861,6 +1903,7 @@ function printHead(title, sub) {
   return html`<div class="p-head"><div><h1>${title}</h1>${sub ? html`<div>${sub}</div>` : ''}<div>Erstellt am ${new Date().toLocaleString('de-DE')}</div></div><div class="p-company">${s.company ? html`<strong>${s.company}</strong><br>` : ''}${[s.owner, s.street, s.zipCity, s.phone, s.email].filter(Boolean).map(x => html`${x}<br>`)}</div></div>`;
 }
 async function printDoc(tpl) {
+  if (usePdfPrint()) return sharePdf(tpl);
   const p = $('#print'); render(p, tpl);
   await Promise.all([...p.querySelectorAll('img[data-photo]')].map(async img => { try { const u = await photoUrl(img.dataset.photo); if (u) { img.src = u; await img.decode().catch(() => {}); } } catch { img.remove(); } }));
   document.body.classList.add('printing');
@@ -3983,6 +4026,193 @@ function buildDemo() {
   task('Werkzeugprüfung (DGUV V3) terminieren', 20, 'Niedrig', null);
   task('Weihnachtsfeier Team planen', null, 'Niedrig', null);
   return { customers: Object.keys(cu).length, orders: orders.length, employees: team.length };
+}
+
+// ---- 12_pdf.js ----
+// ===================== PDF-Erzeugung (ohne Fremdbibliothek) =====================
+// iPhone/iPad als Home-Bildschirm-App: iOS blockiert dort den Druckbefehl von Webseiten. Die App baut die
+// Druckansicht deshalb unsichtbar im A4-Format auf, überträgt Text, Linien, Flächen und Bilder in eine PDF
+// und öffnet das Teilen-Menü (dort „Drucken“, Mail, Dateien …). Schrift: Helvetica (maßgleich mit Arial).
+const PDF_MM = 72 / 25.4, PDF_W = 595.28, PDF_H = 841.89, PDF_M = 15 * PDF_MM, PDF_PX = 0.75; // 1 CSS-px = 0,75 pt
+const PDF_CONTENT_H = (PDF_H - 2 * PDF_M) / PDF_PX; // nutzbare Seitenhöhe in CSS-px
+const CP1252 = { '€': 0x80, '‚': 0x82, 'ƒ': 0x83, '„': 0x84, '…': 0x85, '†': 0x86, '‡': 0x87, 'ˆ': 0x88, '‰': 0x89, 'Š': 0x8A, '‹': 0x8B, 'Œ': 0x8C, 'Ž': 0x8E, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '˜': 0x98, '™': 0x99, 'š': 0x9A, '›': 0x9B, 'œ': 0x9C, 'ž': 0x9E, 'Ÿ': 0x9F };
+const PDF_SUBST = { '−': '-', '→': '->', '←': '<-', '≥': '>=', '≤': '<=', '✓': 'x', '✔': 'x', ' ': ' ', ' ': ' ', ' ': ' ', '​': '' };
+function pdfText(s) {
+  let out = '';
+  for (const ch of s) {
+    const sub = PDF_SUBST[ch]; if (sub !== undefined) { out += sub; continue; }
+    const c = ch.codePointAt(0);
+    let b = CP1252[ch] ?? (c < 0x80 || (c >= 0xA0 && c <= 0xFF) ? c : -1);
+    if (b < 0) continue; // Zeichen ohne Entsprechung (z. B. Emoji) entfallen
+    out += b === 0x28 || b === 0x29 || b === 0x5C ? '\\' + String.fromCharCode(b) : String.fromCharCode(b);
+  }
+  return out;
+}
+const pdfNum = n => (Math.round(n * 100) / 100).toString();
+function pdfColor(css) { const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(css || ''); if (!m || m[4] === '0') return null; return [m[1], m[2], m[3]].map(v => pdfNum(v / 255)).join(' '); }
+const PDF_FONT = (bold, italic) => '/F' + (1 + (bold ? 1 : 0) + (italic ? 2 : 0));
+
+// Sammelt Zeichenbefehle aus dem gerenderten Element (Koordinaten in CSS-px relativ zum Element)
+async function pdfCollect(root) {
+  const R = root.getBoundingClientRect(), ox = R.left, oy = R.top;
+  const prims = [], units = [], breaks = [];
+  const els = [root, ...root.querySelectorAll('*')];
+  for (const el of els) {
+    const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect(); if (!r.width && !r.height) continue;
+    const x = r.left - ox, y = r.top - oy;
+    if (el.matches('tr,figure,.sign,.p-item,.p-sum,.p-total,img,h1,h2,h3')) units.push({ top: y, bottom: y + r.height });
+    if (el.classList.contains('p-break')) breaks.push(y);
+    const bg = pdfColor(cs.backgroundColor); if (bg && el !== root) prims.push({ t: 'rect', x, y, w: r.width, h: r.height, c: bg });
+    for (const [side, bx, by, bw, bh] of [['Top', x, y, r.width, 0], ['Bottom', x, y + r.height, r.width, 0], ['Left', x, y, 0, r.height], ['Right', x + r.width, y, 0, r.height]]) {
+      const w = parseFloat(cs['border' + side + 'Width']), st = cs['border' + side + 'Style'], c = pdfColor(cs['border' + side + 'Color']);
+      if (!w || !c || st === 'none' || st === 'hidden') continue;
+      const horiz = side === 'Top' || side === 'Bottom';
+      prims.push({ t: 'rect', x: horiz ? bx : (side === 'Right' ? bx - w : bx), y: horiz ? (side === 'Bottom' ? by - w : by) : by, w: horiz ? bw : w, h: horiz ? w : bh, c });
+    }
+    if (el.tagName === 'IMG' && el.complete && el.naturalWidth) {
+      try {
+        const cv = document.createElement('canvas'), sc = Math.min(2, 1600 / Math.max(el.naturalWidth, el.naturalHeight)) || 1;
+        cv.width = Math.max(1, Math.round(el.naturalWidth * Math.min(1, sc))); cv.height = Math.max(1, Math.round(el.naturalHeight * Math.min(1, sc)));
+        const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(el, 0, 0, cv.width, cv.height);
+        const bytes = unb64(cv.toDataURL('image/jpeg', 0.82).split(',')[1]);
+        // object-fit: contain – tatsächliche Bildfläche innerhalb des Rahmens
+        const k = Math.min(r.width / el.naturalWidth, r.height / el.naturalHeight), iw = el.naturalWidth * k, ih = el.naturalHeight * k;
+        prims.push({ t: 'img', x: x + (r.width - iw) / 2, y: y + (r.height - ih) / 2, w: iw, h: ih, bytes, pw: cv.width, ph: cv.height });
+      } catch { /* Bild nicht lesbar – wird ausgelassen */ }
+    }
+  }
+  // Text: jedes Wort einzeln an seiner Position (Helvetica ist maßgleich mit Arial)
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const txt = n.nodeValue; if (!txt || !txt.trim()) continue;
+    const el = n.parentElement, cs = getComputedStyle(el); if (cs.visibility === 'hidden') continue;
+    const fs = parseFloat(cs.fontSize), bold = (parseInt(cs.fontWeight, 10) || 400) >= 600, italic = cs.fontStyle === 'italic', c = pdfColor(cs.color) || '0 0 0', up = cs.textTransform === 'uppercase', ul = /underline/.test(cs.textDecorationLine || cs.textDecoration);
+    const re = /\S+/g; let m;
+    while ((m = re.exec(txt))) {
+      range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+      const rects = [...range.getClientRects()].filter(q => q.width > 0);
+      if (!rects.length) continue;
+      if (rects.length > 1) { // Wort über Zeilenende umbrochen – Zeichen einzeln setzen
+        for (let i = 0; i < m[0].length; i++) {
+          range.setStart(n, m.index + i); range.setEnd(n, m.index + i + 1);
+          const q = range.getClientRects()[0]; if (!q || !q.width) continue;
+          prims.push({ t: 'text', x: q.left - ox, y: q.top - oy, h: q.height, s: up ? m[0][i].toUpperCase() : m[0][i], fs, bold, italic, c });
+        }
+        continue;
+      }
+      const q = rects[0], word = up ? m[0].toUpperCase() : m[0];
+      if (/[☐☑☒]/.test(word)) { // Kästchen zeichnen statt Zeichen
+        const bs = fs * 0.72, bx = q.left - ox, by = q.top - oy + (q.height - bs) / 2;
+        prims.push({ t: 'box', x: bx, y: by, s: bs, checked: word[0] !== '☐' });
+        const rest = word.slice(1); if (rest) { range.setStart(n, m.index + 1); const q2 = range.getClientRects()[0]; if (q2) prims.push({ t: 'text', x: q2.left - ox, y: q2.top - oy, h: q2.height, s: rest, fs, bold, italic, c }); }
+        continue;
+      }
+      prims.push({ t: 'text', x: q.left - ox, y: q.top - oy, h: q.height, s: word, fs, bold, italic, c, w: ul ? q.width : 0 });
+    }
+  }
+  return { prims, units, breaks, height: R.height };
+}
+// Seitenumbrüche: keine Zeile, Tabellenzeile, kein Bild und keine Unterschriftenzeile zerschneiden
+function pdfPages(col) {
+  const H = PDF_CONTENT_H, starts = [0];
+  const lines = col.prims.filter(p => p.t === 'text').map(p => ({ top: p.y, bottom: p.y + p.h }));
+  const items = [...col.units.filter(u => u.bottom - u.top < H * 0.9), ...lines].sort((a, b) => a.top - b.top);
+  const forced = [...col.breaks].sort((a, b) => a - b);
+  for (const u of items) {
+    let s = starts[starts.length - 1];
+    while (forced.length && forced[0] <= u.top + 0.5) { const f = forced.shift(); if (f > s + 1) { starts.push(f); s = f; } }
+    if (u.bottom - s > H) starts.push(Math.max(s + 1, u.top - 1));
+  }
+  while (starts[starts.length - 1] + H < col.height - 1) starts.push(starts[starts.length - 1] + H);
+  return starts;
+}
+async function pdfDeflate(str) {
+  const bytes = Uint8Array.from(str, ch => ch.charCodeAt(0) & 255);
+  if (typeof CompressionStream !== 'function') return { bytes, filter: '' };
+  try { const out = await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer(); return { bytes: new Uint8Array(out), filter: '/Filter /FlateDecode ' }; }
+  catch { return { bytes, filter: '' }; }
+}
+async function buildPdf(root, title) {
+  const col = await pdfCollect(root), starts = pdfPages(col), H = PDF_CONTENT_H;
+  const imgs = col.prims.filter(p => p.t === 'img'); imgs.forEach((p, i) => { p.name = '/Im' + (i + 1); });
+  const X = px => pdfNum(PDF_M + px * PDF_PX), Y = py => pdfNum(PDF_H - PDF_M - py * PDF_PX), L = v => pdfNum(v * PDF_PX);
+  const pages = starts.map((s, pi) => {
+    const e = Math.min(s + H, pi + 1 < starts.length ? starts[pi + 1] : Infinity), out = [`q ${pdfNum(PDF_M - 2)} ${pdfNum(PDF_M - 2)} ${pdfNum(PDF_W - 2 * PDF_M + 4)} ${pdfNum(PDF_H - 2 * PDF_M + 4)} re W n`], used = new Set();
+    for (const p of col.prims) {
+      const top = p.y, bot = p.y + (p.h || p.s || 0);
+      if (p.t === 'text' || p.t === 'box' || p.t === 'img') { if (top < s - 0.5 || top >= e - 0.5) continue; }
+      else if (bot <= s || top >= e) continue;
+      const y = p.y - s;
+      if (p.t === 'rect') out.push(`${p.c} rg ${X(p.x)} ${Y(y + p.h)} ${L(Math.max(p.w, 0.6))} ${L(Math.max(p.h, 0.6))} re f`);
+      else if (p.t === 'img') { used.add(p); out.push(`q ${L(p.w)} 0 0 ${L(p.h)} ${X(p.x)} ${Y(y + p.h)} cm ${p.name} Do Q`); }
+      else if (p.t === 'box') out.push(`0 0 0 RG 0.6 w ${X(p.x)} ${Y(y + p.s)} ${L(p.s)} ${L(p.s)} re S` + (p.checked ? ` ${X(p.x + p.s * 0.2)} ${Y(y + p.s * 0.55)} m ${X(p.x + p.s * 0.42)} ${Y(y + p.s * 0.8)} l ${X(p.x + p.s * 0.85)} ${Y(y + p.s * 0.2)} l S` : ''));
+      else {
+        const t = pdfText(p.s); if (!t) continue;
+        const base = y + p.h * 0.81, size = pdfNum(p.fs * PDF_PX);
+        out.push(`BT ${p.c} rg ${PDF_FONT(p.bold, p.italic)} ${size} Tf ${X(p.x)} ${Y(base)} Td (${t}) Tj ET`);
+        if (p.w) out.push(`${p.c} rg ${X(p.x)} ${Y(base + p.fs * 0.12)} ${L(p.w)} 0.5 re f`);
+      }
+    }
+    out.push('Q');
+    return { content: out.join('\n'), imgs: [...used] };
+  });
+  // PDF zusammensetzen
+  const objs = []; const add = parts => { objs.push(parts); return objs.length; };
+  const catalog = add(null), pagesObj = add(null);
+  const fonts = ['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique', 'Helvetica-BoldOblique'].map(f => add([`<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`]));
+  const imgObj = new Map();
+  for (const p of imgs) imgObj.set(p, add([`<< /Type /XObject /Subtype /Image /Width ${p.pw} /Height ${p.ph} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`, p.bytes, '\nendstream']));
+  const pageIds = [];
+  for (const pg of pages) {
+    const { bytes, filter } = await pdfDeflate(pg.content);
+    const cid = add([`<< ${filter}/Length ${bytes.length} >>\nstream\n`, bytes, '\nendstream']);
+    const xo = pg.imgs.length ? `/XObject << ${pg.imgs.map(p => `${p.name} ${imgObj.get(p)} 0 R`).join(' ')} >> ` : '';
+    pageIds.push(add([`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${PDF_W} ${PDF_H}] /Resources << /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R /F3 ${fonts[2]} 0 R /F4 ${fonts[3]} 0 R >> ${xo}>> /Contents ${cid} 0 R >>`]));
+  }
+  objs[catalog - 1] = [`<< /Type /Catalog /Pages ${pagesObj} 0 R >>`];
+  objs[pagesObj - 1] = [`<< /Type /Pages /Kids [${pageIds.map(i => i + ' 0 R').join(' ')}] /Count ${pageIds.length} >>`];
+  const d = new Date(), pd = `D:${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+  const info = add([`<< /Title (${pdfText(title || 'Dokument')}) /Producer (${pdfText(APP.name + ' ' + APP.version)}) /CreationDate (${pd}) >>`]);
+  const enc = s => Uint8Array.from(s, ch => ch.charCodeAt(0) & 255);
+  const chunks = [enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')]; let len = chunks[0].length; const offs = [];
+  objs.forEach((parts, i) => {
+    offs.push(len);
+    for (const part of [`${i + 1} 0 obj\n`, ...parts, '\nendobj\n']) { const b = typeof part === 'string' ? enc(part) : part; chunks.push(b); len += b.length; }
+  });
+  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info ${info} 0 R >>\nstartxref\n${len}\n%%EOF\n`;
+  chunks.push(enc(xref));
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+// Druckvorlage → PDF-Datei
+async function renderPdf(tpl) {
+  const p = $('#print'); render(p, tpl);
+  await Promise.all([...p.querySelectorAll('img[data-photo]')].map(async img => { try { const u = await photoUrl(img.dataset.photo); if (u) { img.src = u; await img.decode().catch(() => {}); } } catch { img.remove(); } }));
+  await Promise.all([...p.querySelectorAll('img')].map(img => img.complete ? null : img.decode().catch(() => {})));
+  p.classList.add('pdf-measure');
+  try {
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const h1 = p.querySelector('h1'), title = (h1 ? h1.textContent : 'Dokument').trim();
+    const blob = await buildPdf(p, title);
+    const name = (title.replace(/[^\wäöüÄÖÜß .-]+/g, ' ').replace(/\s+/g, '_').slice(0, 80) || 'Dokument') + '.pdf';
+    return { blob, name, title };
+  } finally { p.classList.remove('pdf-measure'); p.innerHTML = ''; }
+}
+// Auf iPhone/iPad als Home-Bildschirm-App gibt es keinen Druckdialog – dort immer über PDF und Teilen-Menü
+const usePdfPrint = () => isIOS() && isStandalone();
+async function sharePdf(tpl) {
+  toast('PDF wird erstellt …', 'info');
+  const { blob, name, title } = await renderPdf(tpl);
+  const file = new File([blob], name, { type: 'application/pdf' });
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  // Teilen braucht ein frisches Antippen – deshalb kurzer Dialog mit Knopf
+  await modal({ title: 'PDF ist fertig', submit: canShare ? 'Teilen / Drucken' : 'PDF öffnen', noFooter: false,
+    body: html`<p><strong>${title}</strong></p><p class="muted small">${name} · ${fmtN(blob.size / 1024, 0)} KB</p><p class="small">${canShare ? 'Im Teilen-Menü finden Sie „Drucken“ sowie Mail, Nachrichten und „In Dateien sichern“.' : 'Die PDF wird geöffnet bzw. heruntergeladen.'}</p>`,
+    validate: async () => {
+      if (canShare) { try { await navigator.share({ files: [file], title }); } catch (e) { if (e && e.name === 'AbortError') return false; throw new Error('Teilen nicht möglich: ' + msgOf(e)); } }
+      else { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+      return true;
+    } });
 }
 
 // ---- 99_boot.js ----
