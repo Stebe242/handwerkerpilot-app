@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Nlbg+VLT1qoeuI4OYpL7UbudaUJo3K6XxjsuclriWzk='; style-src 'sha256-CZKnZEu4EKTE8rovblN70+OXFftvBllbRA8j2TgHNz0='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-C9MP7kGPjRIt0Ws1EOWXJpiPJbSDHwVyyf/BT5pjpo4='; style-src 'sha256-i1VGstp0CtlVf60tob3CypymxNtsMWree2qnQL5zVxk='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -681,6 +681,15 @@ tr.click-row{cursor:pointer}tr.click-row:hover td{background:rgba(255,255,255,.0
 .zip-city>div{min-width:0}
 /* 1.0.18: Foto wird vom Server geladen */
 img.ph-wait{min-height:90px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 10px,transparent 10px 20px);color:var(--muted);font-size:12px}
+/* 1.0.19: Funktionen & Einfach-Modus */
+.seg-choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.seg-choice .choice{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;font:inherit}
+.seg-choice .choice span{color:var(--muted);font-size:.86em;line-height:1.35}
+.seg-choice .choice.active{border-color:var(--gold, #e0b84a);box-shadow:0 0 0 1px var(--gold, #e0b84a) inset;background:rgba(224,184,74,.08)}
+.feat-list{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-top:10px}
+.check.feat span{display:flex;flex-direction:column;line-height:1.3}
+.check.feat small{font-size:.82em}
+@media(max-width:640px){.seg-choice,.feat-list{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="gated">
@@ -704,7 +713,7 @@ img.ph-wait{min-height:90px;background:repeating-linear-gradient(45deg,rgba(255,
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.18', build: '2026-12-06', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.19', build: '2026-12-06', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -882,7 +891,7 @@ function sanitizeState(o) {
   const st = emptyState(), seen = new Set();
   const uniq = id => { let x = ID(id); if (!x || seen.has(x)) x = uid(); seen.add(x); return x; };
   const s = o.settings && typeof o.settings === 'object' ? o.settings : {};
-  st.settings = { company: S(s.company), owner: S(s.owner), street: S(s.street), ...sanZipCity(s), phone: S(s.phone, 50), email: S(s.email, 120), autoLockMin: AUTOLOCK.includes(s.autoLockMin) ? s.autoLockMin : 10, backupDays: [0, 3, 7, 14, 30].includes(s.backupDays) ? s.backupDays : 7, lastBackupAt: s.lastBackupAt ? TS(s.lastBackupAt) : '', ...sanSettingsExtras(s) };
+  st.settings = { company: S(s.company), owner: S(s.owner), street: S(s.street), ...sanZipCity(s), phone: S(s.phone, 50), email: S(s.email, 120), autoLockMin: AUTOLOCK.includes(s.autoLockMin) ? s.autoLockMin : 10, backupDays: [0, 3, 7, 14, 30].includes(s.backupDays) ? s.backupDays : 7, lastBackupAt: s.lastBackupAt ? TS(s.lastBackupAt) : '', featOff: sanFeatOff(s.featOff), datev: sanDatev(s.datev), ...sanSettingsExtras(s) };
   st.customers = arr(o.customers).filter(c => c && typeof c === 'object').slice(0, 20000).map(c => ({ id: uniq(c.id), name: S(c.name).trim() || 'Unbenannt', contact: S(c.contact), phone: S(c.phone, 50), email: S(c.email, 120), street: S(c.street, 300), zip: S(c.zip, 10), city: S(c.city), business: c.business === true, vatId: S(c.vatId, 20).replace(/\s+/g, '').toUpperCase(), buyerRef: S(c.buyerRef, 100), notes: S(c.notes, LIMITS.long), createdAt: TS(c.createdAt), updatedAt: TS(c.updatedAt) }));
   const cids = new Set(st.customers.map(c => c.id));
   st.orders = arr(o.orders).filter(x => x && typeof x === 'object').slice(0, 50000).map(x => ({ id: uniq(x.id), number: S(x.number, 30).trim(), customerId: cids.has(x.customerId) ? x.customerId : '', title: S(x.title).trim() || 'Ohne Bezeichnung', type: E(x.type, TYPES, 'Sonstiges'), priority: E(x.priority, PRIO, 'Normal'), status: E(x.status, STATUS, 'Angebot'), address: S(x.address, 300), start: D(x.start), end: D(x.end), description: S(x.description, LIMITS.long), value: N(x.value), checklist: sanChecklist(x.checklist), createdAt: TS(x.createdAt), updatedAt: TS(x.updatedAt), ...sanOrderExtras(x) }));
@@ -1142,7 +1151,7 @@ function parseHash() {
 function renderNav(active) {
   const over = state.tasks.filter(isOverdue).length;
   const backupWarn = backupDue();
-  const TABS = [['dashboard', 'Start', 'home'], ['orders', 'Aufträge', 'clipboard'], ['times', 'Zeiten', 'clock'], ['tasks', 'Aufgaben', 'check']];
+  const TABS = [['dashboard', 'Start', 'home'], ['orders', 'Aufträge', 'clipboard'], ['times', 'Zeiten', 'clock'], ['tasks', 'Aufgaben', 'check'], ['customers', 'Kunden', 'users'], ['photos', 'Fotos', 'camera'], ['invoices', 'Rechnung', 'invoice']].filter(t => routeAllowed(t[0])).slice(0, 4);
   const inTabs = TABS.some(t => t[0] === active), open = document.body.classList.contains('nav-open');
   render('#tab-items', html`${TABS.map(([k, l, i]) => html`<a href="#/${k}" draggable="false" class="${k === active && !open ? 'active' : ''}" ${k === active ? raw('aria-current="page"') : ''}>${icon(i)}<span>${l}</span>${k === 'tasks' && over ? html`<span class="tab-badge">${over}</span>` : ''}</a>`)}
     <button type="button" class="${!inTabs || open ? 'active' : ''}" data-act="nav-more" aria-expanded="${open ? 'true' : 'false'}" aria-controls="nav">${icon('menu')}<span>Mehr</span>${backupWarn || followUps().length ? html`<span class="tab-badge">!</span>` : ''}</button>`);
@@ -1200,7 +1209,7 @@ function afterRender(root = document) {
     if (img.getAttribute('src')) return;
     photoUrl(img.dataset.photo).then(u => { if (u) img.src = u; else if (photoPending(img.dataset.photo)) { img.alt = 'Foto wird vom Server geladen …'; img.classList.add('ph-wait'); } else img.alt = 'Foto nicht gefunden'; }).catch(() => { img.alt = 'Foto nicht lesbar'; });
   });
-  renderSaveAlert();
+  featPrune(root); renderSaveAlert();
 }
 function renderSaveAlert() {
   const host = $('#save-alert'); if (!host) return;
@@ -1440,7 +1449,7 @@ ROUTES.dashboard = () => {
   const stat = (label, value) => html`<div class="metric static"><span class="metric-label">${label}</span><span class="metric-value">${value}</span></div>`;
   return html`${pageHead(`${greet}${owner ? ', ' + owner : ''}!`, fmtLong(new Date()), newOrderBtn())}
   ${abBanner()}${backupDue() ? html`<div class="alert warn"><p><strong>Backup empfohlen:</strong> ${st.settings.lastBackupAt ? `Die letzte Sicherung ist ${daysSince(st.settings.lastBackupAt)} Tage alt.` : 'Es wurde noch kein Backup erstellt.'} Ihre Daten liegen nur auf diesem Gerät.</p><button class="btn small" data-go="backup">Jetzt sichern</button></div>` : ''}
-  ${isEmpty ? html`<section class="card"><h2>Willkommen bei HandwerkerPilot 👋</h2><p class="muted">In drei Schritten startklar:</p><ol class="steps"><li><a href="#/settings">Betriebsdaten eintragen</a> – erscheinen auf Ausdrucken und Berichten.</li><li><a href="#/customers">Ersten Kunden anlegen</a>.</li><li>Einen Auftrag anlegen und Checkliste, Aufgaben und Fotos zuordnen.</li></ol><div class="row-actions"><button class="btn primary" data-act="customer-new">${icon('plus')} Ersten Kunden anlegen</button><button class="btn ghost" data-act="demo-load">Mit Beispieldaten ausprobieren</button></div></section>` : ''}
+  ${reminderCard()}${isEmpty ? html`<section class="card"><h2>Willkommen bei HandwerkerPilot 👋</h2><p class="muted">In drei Schritten startklar:</p><ol class="steps"><li><a href="#/settings">Betriebsdaten eintragen</a> – erscheinen auf Ausdrucken und Berichten.</li><li><a href="#/customers">Ersten Kunden anlegen</a>.</li><li>Einen Auftrag anlegen und Checkliste, Aufgaben und Fotos zuordnen.</li></ol><p class="small muted">Zu viele Funktionen? Unter <a href="#/settings">Einstellungen → Funktionen</a> gibt es einen <strong>Einfach-Modus</strong>.</p><div class="row-actions"><button class="btn primary" data-act="customer-new">${icon('plus')} Ersten Kunden anlegen</button><button class="btn ghost" data-act="demo-load">Mit Beispieldaten ausprobieren</button></div></section>` : ''}
   <div class="metrics">${metric('Aktive Baustellen', active.length, 'sites', false, 'Baustellen ansehen')}${metric('Offene Angebote / pausiert', planned.length, 'orders', false, 'Aufträge ansehen')}${metric('Offene Aufgaben', open.length, 'tasks', false, 'Aufgaben ansehen')}${metric('Überfällige Aufgaben', over.length, 'tasks', over.length > 0, 'Jetzt prüfen')}</div>
   <div class="metrics">${isWorker() ? stat('Kunden', st.customers.length) : metric('Kunden', st.customers.length, 'customers', false, 'Kunden ansehen')}${metric('Offene Checklisten', cls.length, 'checklists', false, 'Checklisten ansehen')}${metric('Termine nächste 7 Tage', events.length, 'plan', false, 'Wochenplan ansehen')}${metric('Abgeschlossene Aufträge', done.length, 'orders', false, 'Erledigte ansehen', 'Erledigt')}</div>
   ${dashExtras()}
@@ -1449,8 +1458,8 @@ ROUTES.dashboard = () => {
     <section class="card"><div class="card-head"><h2>Heute & überfällig</h2><a class="small" href="#/tasks">Alle Aufgaben →</a></div>${over.length + dueToday.length ? html`<div class="list">${[...over, ...dueToday].slice(0, 6).map(x => taskRow(x))}</div>` : html`<p class="muted">Nichts überfällig, nichts für heute. Sehr gut! 🎉</p>`}</section>
   </div>
   <div class="grid2">
-    <section class="card"><div class="card-head"><h2>Aktuelle Baustellen</h2><a class="small" href="#/sites">Alle Baustellen →</a></div>${active.length ? active.slice(0, 5).map(o => html`<div class="dash-row"><div><a href="#/order/${o.id}">${o.title}</a><div class="muted small">${custName(o)} · ${o.address || 'Keine Adresse'}</div></div>${o.end ? html`<span class="badge ${o.end < t ? 'danger' : ''}">bis ${fmtD(o.end)}</span>` : ''}</div>`) : html`<p class="muted">Aktuell keine aktiven Baustellen.</p>`}</section>
-    <section class="card"><div class="card-head"><h2>Checklisten-Fortschritt</h2><a class="small" href="#/checklists">Zu den Checklisten →</a></div>${cls.length ? cls.slice(0, 5).map(o => { const d = o.checklist.items.filter(i => i.done).length, n = o.checklist.items.length; return html`<div class="dash-row"><div class="grow"><a href="#/order/${o.id}">${o.title}</a><div class="muted small">${o.checklist.title} · ${d} von ${n} erledigt</div>${progress(pct(d, n), 'gold')}</div></div>`; }) : html`<p class="muted">Keine offenen Checklisten.</p>`}</section>
+    <section class="card" data-feat="sites"><div class="card-head"><h2>Aktuelle Baustellen</h2><a class="small" href="#/sites">Alle Baustellen →</a></div>${active.length ? active.slice(0, 5).map(o => html`<div class="dash-row"><div><a href="#/order/${o.id}">${o.title}</a><div class="muted small">${custName(o)} · ${o.address || 'Keine Adresse'}</div></div>${o.end ? html`<span class="badge ${o.end < t ? 'danger' : ''}">bis ${fmtD(o.end)}</span>` : ''}</div>`) : html`<p class="muted">Aktuell keine aktiven Baustellen.</p>`}</section>
+    <section class="card" data-feat="checklists"><div class="card-head"><h2>Checklisten-Fortschritt</h2><a class="small" href="#/checklists">Zu den Checklisten →</a></div>${cls.length ? cls.slice(0, 5).map(o => { const d = o.checklist.items.filter(i => i.done).length, n = o.checklist.items.length; return html`<div class="dash-row"><div class="grow"><a href="#/order/${o.id}">${o.title}</a><div class="muted small">${o.checklist.title} · ${d} von ${n} erledigt</div>${progress(pct(d, n), 'gold')}</div></div>`; }) : html`<p class="muted">Keine offenen Checklisten.</p>`}</section>
   </div>`;
 };
 
@@ -1603,7 +1612,7 @@ ROUTES.backup = () => {
 ROUTES.settings = () => {
   const s = state.settings;
   return html`${pageHead('Einstellungen', 'Betriebsdaten, Sicherheit und Speicher.')}
-  ${cloudCard()}${themeCard()}${installCard()}
+  ${cloudCard()}${featuresCard()}${themeCard()}${installCard()}
   <div class="grid2">
   <section class="card"><h2>Betriebsdaten</h2><p class="muted small">Erscheinen im Kopf von Ausdrucken und Auftragsberichten.</p>
     <div class="logo-box">${s.logo ? html`<img class="logo-prev" src="${s.logo}" alt="Ihr Firmenlogo">` : html`<div class="logo-prev empty">Kein Logo</div>`}<div><strong>Firmenlogo</strong><p class="muted small">Erscheint auf Angeboten, Rechnungen, Berichten und allen Ausdrucken${s.logoInApp ? ' sowie oben in der App' : ''}. PNG oder JPG, am besten mit transparentem oder weißem Hintergrund.</p>
@@ -2489,6 +2498,8 @@ function sanOrderExtras(x) {
     diary: arr(x.diary).filter(d => d && typeof d === 'object').slice(0, 3000).map(d => ({ id: ID(d.id) || uid(), date: D(d.date) || todayISO(), weather: E(d.weather, WEATHER, ''), staff: S(d.staff, 200), text: S(d.text, 3000) })),
     defects: arr(x.defects).filter(d => d && typeof d === 'object').slice(0, 1000).map(d => ({ id: ID(d.id) || uid(), text: S(d.text, 500).trim(), done: d.done === true, createdAt: TS(d.createdAt) })).filter(d => d.text),
     invoices: sanInvoices(x.invoices),
+    timesheets: sanTimesheets(x.timesheets),
+    apptTime: /^\d{2}:\d{2}$/.test(x.apptTime) ? x.apptTime : '', remindedFor: D(x.remindedFor) || '', confirmedAt: x.confirmedAt ? TS(x.confirmedAt) : '',
     acceptance: ac && D(ac.date) ? { date: D(ac.date), by: S(ac.by, 200), result: E(ac.result, ['ohne Mängel', 'mit Mängeln'], 'ohne Mängel'), notes: S(ac.notes, 3000), signature: typeof ac.signature === 'string' && ac.signature.length < 500000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(ac.signature) ? ac.signature : '' } : null
   };
 }
@@ -2562,11 +2573,11 @@ function dashExtras() {
   const vol = offersOpen.reduce((s, o) => s + offerCalc(o).net, 0);
   const weekH = state.time.filter(x => x.date >= weekStart(0) && x.date <= addDays(weekStart(0), 6)).reduce((s, x) => s + x.hours, 0);
   const parts = [], longs = seesLongDays() ? longDays(addDays(t, -13), t) : [];
-  if (longs.length) parts.push(html`<section class="card"><div class="card-head"><h2>Mehr als ${MAX_DAY_H} Stunden am Tag</h2><span class="badge danger">${longs.length}</span></div>${longs.slice(0, 5).map(x => html`<div class="dash-row"><div><strong>${empName(x.emp)}</strong><div class="muted small">${DAYS[(new Date(x.date + 'T12:00:00').getDay() + 6) % 7]}, ${fmtD(x.date)} · alle Aufträge zusammen</div></div><button class="btn small" data-act="times-goto" data-date="${x.date}">${fmtH(x.h)}</button></div>`)}<p class="hint">Letzte 14 Tage. Nach dem Arbeitszeitgesetz sind höchstens ${MAX_DAY_H} Stunden pro Tag erlaubt.</p></section>`);
-  if (fu.length) parts.push(html`<section class="card"><div class="card-head"><h2>Angebote nachfassen</h2><span class="badge warn">${fu.length}</span></div>${fu.slice(0, 5).map(o => html`<div class="dash-row"><div><a href="#/order/${o.id}/angebot">${o.offer.number} · ${o.title}</a><div class="muted small">${custName(o)} · versendet vor ${daysSince(o.offer.sentAt)} Tagen · ${eur(offerCalc(o).net)} netto</div></div>${(cust(o.customerId) || {}).phone ? html`<a class="btn small" href="${telHref(cust(o.customerId).phone)}">${icon('phone')} Anrufen</a>` : ''}</div>`)}</section>`);
+  if (longs.length) parts.push(html`<section class="card" data-feat="times"><div class="card-head"><h2>Mehr als ${MAX_DAY_H} Stunden am Tag</h2><span class="badge danger">${longs.length}</span></div>${longs.slice(0, 5).map(x => html`<div class="dash-row"><div><strong>${empName(x.emp)}</strong><div class="muted small">${DAYS[(new Date(x.date + 'T12:00:00').getDay() + 6) % 7]}, ${fmtD(x.date)} · alle Aufträge zusammen</div></div><button class="btn small" data-act="times-goto" data-date="${x.date}">${fmtH(x.h)}</button></div>`)}<p class="hint">Letzte 14 Tage. Nach dem Arbeitszeitgesetz sind höchstens ${MAX_DAY_H} Stunden pro Tag erlaubt.</p></section>`);
+  if (fu.length) parts.push(html`<section class="card" data-feat="offers"><div class="card-head"><h2>Angebote nachfassen</h2><span class="badge warn">${fu.length}</span></div>${fu.slice(0, 5).map(o => html`<div class="dash-row"><div><a href="#/order/${o.id}/angebot">${o.offer.number} · ${o.title}</a><div class="muted small">${custName(o)} · versendet vor ${daysSince(o.offer.sentAt)} Tagen · ${eur(offerCalc(o).net)} netto</div></div>${(cust(o.customerId) || {}).phone ? html`<a class="btn small" href="${telHref(cust(o.customerId).phone)}">${icon('phone')} Anrufen</a>` : ''}</div>`)}</section>`);
   const toInv = isWorker() ? [] : ordersToInvoice();
-  if (toInv.length) parts.push(html`<section class="card"><div class="card-head"><h2>Noch abzurechnen</h2><span class="badge warn">${toInv.length}</span></div>${toInv.slice(0, 5).map(o => html`<div class="dash-row"><div><a href="#/order/${o.id}/rechnung">${o.number} · ${o.title}</a><div class="muted small">${custName(o)} · erledigt, noch keine Rechnung</div></div><a class="btn small" href="#/order/${o.id}/rechnung">${icon('invoice')} Rechnung</a></div>`)}</section>`);
-  if (war.length) parts.push(html`<section class="card"><div class="card-head"><h2>Gewährleistung endet bald</h2><span class="badge">90 Tage</span></div>${war.slice(0, 5).map(x => html`<div class="dash-row"><div><a href="#/order/${x.o.id}/abnahme">${x.o.title}</a><div class="muted small">${custName(x.o)} · Abnahme ${fmtD(x.o.acceptance.date)}</div></div><span class="badge warn">${fmtD(x.end)}</span></div>`)}<p class="hint">Tipp: Vor Ablauf eine Begehung anbieten – gut für Kundenbindung und Folgeaufträge.</p></section>`);
+  if (toInv.length) parts.push(html`<section class="card" data-feat="invoices"><div class="card-head"><h2>Noch abzurechnen</h2><span class="badge warn">${toInv.length}</span></div>${toInv.slice(0, 5).map(o => html`<div class="dash-row"><div><a href="#/order/${o.id}/rechnung">${o.number} · ${o.title}</a><div class="muted small">${custName(o)} · erledigt, noch keine Rechnung</div></div><a class="btn small" href="#/order/${o.id}/rechnung">${icon('invoice')} Rechnung</a></div>`)}</section>`);
+  if (war.length) parts.push(html`<section class="card" data-feat="acceptance"><div class="card-head"><h2>Gewährleistung endet bald</h2><span class="badge">90 Tage</span></div>${war.slice(0, 5).map(x => html`<div class="dash-row"><div><a href="#/order/${x.o.id}/abnahme">${x.o.title}</a><div class="muted small">${custName(x.o)} · Abnahme ${fmtD(x.o.acceptance.date)}</div></div><span class="badge warn">${fmtD(x.end)}</span></div>`)}<p class="hint">Tipp: Vor Ablauf eine Begehung anbieten – gut für Kundenbindung und Folgeaufträge.</p></section>`);
   return html`<div class="metrics">
     <button class="metric" data-go="offers"><span class="metric-label">Offene Angebote (netto)</span><span class="metric-value">${eur(vol)}</span><span class="metric-link">${offersOpen.length} Angebot${offersOpen.length === 1 ? '' : 'e'} →</span></button>
     <button class="metric ${fu.length ? 'warn' : ''}" data-go="offers" data-filter="Nachfassen"><span class="metric-label">Angebote nachfassen</span><span class="metric-value">${fu.length}</span><span class="metric-link">Angebote ansehen →</span></button>
@@ -2587,7 +2598,7 @@ ROUTES.order = arg => {
   return html`<a class="back" href="#/orders">${icon('back')} Aufträge</a>
   <div class="topline"><div><div class="eyebrow">${o.number} · ${o.type}</div><h1>${o.title}</h1><p class="sub">${c ? html`<a href="#/customer/${c.id}">${c.name}</a>` : o.cName || 'Kein Kunde'} · ${badge(o.status)} ${prioBadge(o.priority)}${o.acceptance ? html` <span class="badge ok">abgenommen ${fmtD(o.acceptance.date)}</span>` : ''}</p></div>
   <div class="actions"><label class="sr-only" for="ost">Status ändern</label><select id="ost" data-change="order-status" data-id="${o.id}">${STATUS.map(s => html`<option ${s === o.status ? 'selected' : ''}>${s}</option>`)}</select>
-  ${isWorker() ? '' : html`<button class="btn" data-act="order-edit" data-id="${o.id}">${icon('edit')} Bearbeiten</button>`}<button class="btn" data-act="order-print" data-id="${o.id}">${icon('printer')} Auftragsbericht</button>${isWorker() ? '' : html`<button class="btn ghost" data-act="order-del" data-id="${o.id}" aria-label="Auftrag löschen" title="Auftrag löschen">${icon('trash')}</button>`}</div></div>
+  ${isWorker() ? '' : html`<button class="btn" data-act="order-edit" data-id="${o.id}">${icon('edit')} Bearbeiten</button><button class="btn" data-act="appt-send" data-order="${o.id}" title="${o.confirmedAt ? 'Termin gesendet am ' + fmtDT(o.confirmedAt) : 'Termin an Kunden senden'}">${icon('calendar')} Termin senden${o.confirmedAt ? ' ✓' : ''}</button>`}<button class="btn" data-act="order-print" data-id="${o.id}">${icon('printer')} Auftragsbericht</button>${isWorker() ? '' : html`<button class="btn ghost" data-act="order-del" data-id="${o.id}" aria-label="Auftrag löschen" title="Auftrag löschen">${icon('trash')}</button>`}</div></div>
   <nav class="otabs" aria-label="Bereiche des Auftrags">${OTABS.filter(t => tabAllowed(t[0])).map(([k, l]) => html`<a href="#/order/${o.id}${k ? '/' + k : ''}" class="${k === T ? 'active' : ''}" ${k === T ? raw('aria-current="page"') : ''}>${l}${counts[k] ? html` <span class="count">${counts[k]}</span>` : ''}</a>`)}</nav>
   <div id="save-alert"></div>${body}`;
 };
@@ -2797,7 +2808,7 @@ function zeitenTpl(o) {
   <div class="kv"><label for="ph" class="nomargin">Plan-Stunden${o.plannedHours ? '' : plan ? ' (aus Angebot)' : ''}</label><input id="ph" class="tbl-input w-num" type="number" min="0" step="0.5" value="${o.plannedHours || ''}" placeholder="${plan ? fmtN(plan) : '–'}" data-change="order-planned" data-order="${o.id}"></div>
   ${plan ? html`${progress(pct(ist, plan), ist > plan ? '' : 'gold')}<p class="small ${ist > plan ? 'warn-text' : 'muted'}">${ist > plan ? `Überschritten um ${fmtH(ist - plan)}` : `Noch ${fmtH(plan - ist)} verfügbar`} (${pct(ist, plan)} %)</p>` : ''}
   ${Object.keys(byEmp).length ? html`<h3 class="phase">Nach Mitarbeiter</h3>${Object.entries(byEmp).map(([e, h]) => html`<div class="kv"><span>${empName(e)}</span><strong>${fmtH(h)}</strong></div>`)}` : ''}</section></div>
-  <section class="card"><h2>Zeiteinträge</h2>${entries.length ? html`<div class="table-wrap"><table class="calc"><thead><tr><th>Datum</th><th>Mitarbeiter</th><th>Zeit</th><th class="num">Std.</th><th>Notiz</th><th></th></tr></thead><tbody>${entries.map(t => timeRow(t, false))}</tbody></table></div>` : html`<p class="muted">Noch keine Zeiten erfasst.</p>`}</section>`;
+  <section class="card"><h2>Zeiteinträge</h2>${entries.length ? html`<div class="table-wrap"><table class="calc"><thead><tr><th>Datum</th><th>Mitarbeiter</th><th>Zeit</th><th class="num">Std.</th><th>Notiz</th><th></th></tr></thead><tbody>${entries.map(t => timeRow(t, false))}</tbody></table></div>` : html`<p class="muted">Noch keine Zeiten erfasst.</p>`}</section>${timesheetCard(o)}`;
 }
 ACTIONS['timer-start'] = d => {
   const o = ord(d.order); if (!o) return; const emps = ensureEmployee();
@@ -2864,7 +2875,7 @@ ROUTES.plan = () => {
   const ws = weekStart(ui.week), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(ws, i)), t = todayISO();
   const runs = d => state.orders.filter(o => o.status !== 'Erledigt' && o.start && o.start <= d && (o.end ? o.end >= d : o.start === d));
   const unplanned = state.orders.filter(o => (o.status === 'Aktiv' || o.status === 'Angebot') && !o.start);
-  return html`${pageHead('Wochenplan', 'Welche Baustelle läuft wann – inklusive fälliger Aufgaben und gebuchter Stunden.')}
+  return html`${pageHead('Wochenplan', 'Welche Baustelle läuft wann – inklusive fälliger Aufgaben und gebuchter Stunden.', html`<button class="btn" data-act="cal-export">${icon('calendar')} In Kalender übernehmen (.ics)</button>`)}
   <div class="toolbar"><div class="actions"><button class="btn small" data-act="week" data-v="-1" aria-label="Vorherige Woche">‹</button><strong>KW ${isoWeek(ws)} · ${fmtD(ws)} – ${fmtD(days[6])}</strong><button class="btn small" data-act="week" data-v="1" aria-label="Nächste Woche">›</button>${ui.week ? html`<button class="btn small ghost" data-act="week" data-v="0">Heute</button>` : ''}</div></div>
   <div class="week">${days.map((d, i) => { const os = runs(d), ts = state.tasks.filter(x => !x.done && x.due === d), h = state.time.filter(x => x.date === d).reduce((s, x) => s + x.hours, 0); return html`<section class="day ${d === t ? 'today' : ''} ${i > 4 ? 'weekend' : ''}"><h3>${DAYS[i]} <span class="muted small">${fmtD(d)}</span></h3>
     ${os.map(o => html`<a class="chip s-${STATUS.indexOf(o.status)}" href="#/order/${o.id}"><strong>${o.title}</strong><span>${custName(o)}${o.start === d ? ' · Start' : ''}${o.end === d ? ' · Ende' : ''}</span></a>`)}
@@ -3247,8 +3258,8 @@ const isWorker = () => myRole() === 'mitarbeiter';
 const isOffice = () => cloudOn() && !isWorker();
 const isChef = () => myRole() === 'chef';
 const WORKER_HIDDEN = new Set(['offers', 'customers', 'customer', 'catalog', 'exports', 'backup', 'invoices']);
-const routeAllowed = name => !isWorker() || !WORKER_HIDDEN.has(name);
-const tabAllowed = tab => !isWorker() || !['angebot', 'material', 'rechnung'].includes(tab);
+const routeAllowed = name => (!isWorker() || !WORKER_HIDDEN.has(name)) && featRoute(name);
+const tabAllowed = tab => (!isWorker() || !['angebot', 'material', 'rechnung'].includes(tab)) && featTab(tab);
 const navItems = () => NAV.filter(n => !n || routeAllowed(n[0]));
 
 class CloudError extends Error { constructor(kind, msg, status, code) { super(msg || kind); this.kind = kind; this.status = status || 0; this.code = code || ''; } }
@@ -3377,7 +3388,7 @@ function cloudForget() { cloud = null; cdkKey = null; clearTimeout(syncTimer); s
 
 // ---------- Abbildung: lokaler Zustand <-> Server-Datensätze ----------
 const DEVICE_SETTINGS = ['autoLockMin', 'backupDays', 'lastBackupAt'];
-const CORE = ['id', 'number', 'title', 'type', 'status', 'priority', 'address', 'start', 'end', 'description', 'checklist', 'plannedHours', 'rooms', 'diary', 'defects', 'createdAt', 'updatedAt'];
+const CORE = ['id', 'number', 'title', 'type', 'status', 'priority', 'address', 'start', 'end', 'description', 'checklist', 'plannedHours', 'rooms', 'diary', 'defects', 'timesheets', 'apptTime', 'remindedFor', 'confirmedAt', 'createdAt', 'updatedAt'];
 const OFFICE = ['customerId', 'value', 'offer', 'materials', 'bought', 'acceptance', 'invoices'];
 const KORD = { settings: 0, catalog: 1, customer: 2, order: 3, office: 4, task: 5, time: 6, photo: 7 };
 const PHOTO_META = ['id', 'orderId', 'category', 'note', 'name', 'date', 'size'];
@@ -4804,7 +4815,7 @@ ROUTES.invoices = () => {
   const year = all.filter(x => invIssued(x.inv) && x.inv.date.startsWith(y)).reduce((s, x) => s + invCalc(x.inv).net, 0);
   const stat = (l, v, warn) => html`<div class="metric static ${warn ? 'warn' : ''}"><span class="metric-label">${l}</span><span class="metric-value">${v}</span></div>`;
   const cnt = k => all.filter(x => k === 'Alle' || (k === 'Offen' ? x.inv.status === 'Gestellt' && x.inv.kind !== 'Stornorechnung' : k === 'Überfällig' ? invOverdue(x.inv) : x.inv.status === k)).length;
-  return html`${pageHead('Rechnungen', 'Rechnungen, offene Posten und Mahnungen. Neue Rechnung: Auftrag wählen – die Positionen kommen aus dem Angebot.', html`<button class="btn primary" data-act="inv-pick">${icon('plus')} Neue Rechnung</button>`)}
+  return html`${pageHead('Rechnungen', 'Rechnungen, offene Posten und Mahnungen. Neue Rechnung: Auftrag wählen – die Positionen kommen aus dem Angebot.', html`<button class="btn" data-act="datev-export">${icon('download')} DATEV-Export</button><button class="btn primary" data-act="inv-pick">${icon('plus')} Neue Rechnung</button>`)}
   <div class="metrics">${stat('Offen', eur(openSum))}${stat('Überfällig', over.length ? `${over.length} · ${eur(overSum)}` : '0', over.length)}${stat(`Umsatz ${y} (netto)`, eur(year))}${stat('Entwürfe', all.filter(x => x.inv.status === 'Entwurf').length)}</div>
   <section class="card"><div class="toolbar"><div class="tabs" role="group" aria-label="Rechnungen filtern">${INV_FILTERS.map(s => html`<button class="tab ${s === f ? 'active' : ''}" data-act="inv-filter" data-v="${s}" aria-pressed="${s === f}">${s}<span class="count">${cnt(s)}</span></button>`)}</div><button class="btn small" data-act="csv-invoices">${icon('download')} CSV</button></div>
   ${list.length ? html`<div class="table-wrap"><table class="calc"><thead><tr><th>Rechnung</th><th>Kunde / Auftrag</th><th>Datum</th><th>Status</th><th class="num">Betrag</th><th class="num">Offen</th></tr></thead><tbody>${list.map(({ o, inv }) => { const c = invCalc(inv), [lab, cls] = invStateLabel(inv); return html`<tr class="click-row" data-act="inv-goto" data-order="${o.id}" data-id="${inv.id}" tabindex="0" role="link" aria-label="${invTitle(inv)} öffnen"><td><a href="#/order/${o.id}/rechnung">${inv.number || 'Entwurf'}</a><br><span class="small muted">${inv.kind}</span></td><td>${(inv.buyer && inv.buyer.name) || custName(o)}<br><span class="small muted">${o.number} · ${o.title}</span></td><td class="nowrap">${fmtD(inv.date)}${invIssued(inv) && inv.kind !== 'Stornorechnung' ? html`<br><span class="small muted">fällig ${fmtD(inv.dueDate)}</span>` : ''}</td><td><span class="badge ${cls}">${lab}</span>${inv.dunning.length ? html`<br><span class="small muted">${DUN_LABEL[inv.dunning[inv.dunning.length - 1].level]}</span>` : ''}</td><td class="num">${eur(c.due)}</td><td class="num">${inv.status === 'Gestellt' && inv.kind !== 'Stornorechnung' ? eur(c.open) : '–'}</td></tr>`; })}</tbody></table></div>`
@@ -5194,6 +5205,283 @@ async function renderAutoFolder() {
 const abBanner = () => abNeedPerm ? html`<div class="alert warn"><p><strong>Automatische Sicherung wartet:</strong> Bitte einmal den Zugriff auf den Sicherungsordner bestätigen.</p><button class="btn small primary" data-act="ab-perm">Zugriff erlauben</button></div>` : '';
 function autoBackupStart() { autoVersionTick(); setTimeout(() => autoFolderTick(), 4000); }
 setInterval(() => { if (state && !blockSaves) { autoVersionTick(); autoFolderTick(); } }, 30 * 60000);
+
+// ---- 17_featureset.js ----
+// ===================== Funktionen ein-/ausschalten & Einfach-Modus =====================
+// Ausgeschaltete Funktionen verschwinden aus Menü, Auftragsreitern und Dashboard. Daten bleiben erhalten
+// und sind nach dem Einschalten sofort wieder da. Im Team gilt die Auswahl für den ganzen Betrieb (Chef/Büro).
+const FEATURES = [
+  { k: 'offers', label: 'Angebote & Leistungskatalog', desc: 'Angebote mit Positionen, Preisen und Nachfassen', routes: ['offers', 'catalog'], tabs: ['angebot'], simple: true },
+  { k: 'invoices', label: 'Rechnungen & E-Rechnung', desc: 'Rechnungen, Abschläge, Zahlungen, Mahnungen, XRechnung', routes: ['invoices'], tabs: ['rechnung'], simple: true },
+  { k: 'photos', label: 'Fotodokumentation', desc: 'Fotos vorher / während / nachher je Auftrag', routes: ['photos'], tabs: ['fotos'], simple: true },
+  { k: 'tasks', label: 'Aufgaben', desc: 'Aufgaben mit Fälligkeit und Erinnerung', routes: ['tasks'], simple: true },
+  { k: 'times', label: 'Zeiterfassung', desc: 'Arbeitszeiten je Mitarbeiter und Auftrag, Stoppuhr', routes: ['times'], tabs: ['zeiten'] },
+  { k: 'aufmass', label: 'Aufmaß', desc: 'Räume und Flächen berechnen', tabs: ['aufmass'] },
+  { k: 'material', label: 'Material', desc: 'Materialbedarf und Einkaufsliste', tabs: ['material'] },
+  { k: 'diary', label: 'Bautagebuch', desc: 'Tägliche Einträge zur Baustelle', tabs: ['tagebuch'] },
+  { k: 'acceptance', label: 'Mängel & Abnahme', desc: 'Mängelliste, Abnahmeprotokoll mit Unterschrift, Gewährleistung', tabs: ['abnahme'] },
+  { k: 'checklists', label: 'Checklisten', desc: 'Checklisten je Auftrag aus Vorlagen', routes: ['checklists'] },
+  { k: 'sites', label: 'BaustellenPilot', desc: 'Übersicht aller laufenden Baustellen', routes: ['sites'] },
+  { k: 'plan', label: 'Wochenplan', desc: 'Termine und Einsätze der Woche', routes: ['plan'] },
+  { k: 'exports', label: 'Export & Druck', desc: 'CSV-Exporte, Listen und Berichte', routes: ['exports'] }
+];
+const FEAT_KEYS = FEATURES.map(f => f.k);
+const SIMPLE_OFF = FEATURES.filter(f => !f.simple).map(f => f.k);
+const sanFeatOff = v => [...new Set(arr(v).filter(k => FEAT_KEYS.includes(k)))];
+const featOff = () => (state && state.settings.featOff) || [];
+const featOn = k => !featOff().includes(k);
+const featRoute = name => { const f = FEATURES.find(x => x.routes && x.routes.includes(name)); return !f || featOn(f.k); };
+const featTab = tab => { const f = FEATURES.find(x => x.tabs && x.tabs.includes(tab)); return !f || featOn(f.k); };
+const featMode = () => { const off = featOff(); return !off.length ? 'all' : off.length === SIMPLE_OFF.length && SIMPLE_OFF.every(k => off.includes(k)) ? 'simple' : 'custom'; };
+const featLocked = () => cloudOn() && !isOffice();
+
+// Nach dem Zeichnen: Kacheln/Bereiche ausgeschalteter Funktionen entfernen
+function featPrune(root) {
+  if (!state || !featOff().length) return;
+  root.querySelectorAll('[data-feat]').forEach(el => { if (!featOn(el.dataset.feat)) el.remove(); });
+  root.querySelectorAll('.metric[data-go]').forEach(el => { if (!featRoute(el.dataset.go)) el.remove(); });
+  root.querySelectorAll('.metrics').forEach(el => { if (!el.children.length) el.remove(); });
+  root.querySelectorAll('.grid2').forEach(el => { if (!el.children.length) el.remove(); });
+}
+function setFeatOff(list, label) {
+  if (featLocked()) throw new Error('Die Funktionen legt der Chef bzw. das Büro für den ganzen Betrieb fest.');
+  state.settings.featOff = sanFeatOff(list); audit('Funktionen geändert', label); persist(); rerender();
+}
+ACTIONS['feat-simple'] = () => { setFeatOff(SIMPLE_OFF, 'Einfach-Modus'); toast('Einfach-Modus aktiv: nur die wichtigsten Funktionen. Einzelne Funktionen können Sie jederzeit dazuschalten.'); };
+ACTIONS['feat-all'] = () => { setFeatOff([], 'Alle Funktionen'); toast('Alle Funktionen sind eingeschaltet.'); };
+CHANGES['feat-toggle'] = el => {
+  const k = el.dataset.k, off = featOff().filter(x => x !== k);
+  if (!el.checked) off.push(k);
+  setFeatOff(off, `${(FEATURES.find(f => f.k === k) || {}).label}: ${el.checked ? 'ein' : 'aus'}`);
+};
+function featuresCard() {
+  const mode = featMode(), locked = featLocked();
+  return html`<section class="card" id="funktionen"><div class="card-head"><h2>${icon('sliders')} Funktionen</h2><span class="badge ${mode === 'simple' ? 'ok' : ''}">${mode === 'all' ? 'Alle Funktionen' : mode === 'simple' ? 'Einfach-Modus' : 'Eigene Auswahl'}</span></div>
+    <p class="muted small">Blenden Sie aus, was Sie nicht brauchen. Ausgeschaltete Funktionen verschwinden aus Menü und Aufträgen. Ihre Daten bleiben erhalten und sind nach dem Einschalten wieder da.${cloudOn() ? ' Die Auswahl gilt für den ganzen Betrieb.' : ''}</p>
+    ${locked ? html`<p class="small warn-text">Die Funktionen legt der Chef bzw. das Büro fest.</p>` : html`<div class="seg-choice">
+      <button class="choice ${mode === 'simple' ? 'active' : ''}" data-act="feat-simple" aria-pressed="${mode === 'simple'}"><strong>Einfach-Modus</strong><span>Kunden, Aufträge, Angebote, Rechnungen, Fotos und Aufgaben – sonst nichts.</span></button>
+      <button class="choice ${mode === 'all' ? 'active' : ''}" data-act="feat-all" aria-pressed="${mode === 'all'}"><strong>Alle Funktionen</strong><span>Der volle Umfang inkl. Aufmaß, Zeiterfassung, Bautagebuch, Abnahme und mehr.</span></button></div>`}
+    <details class="adv" ${mode === 'custom' ? 'open' : ''}><summary>Einzeln ein- und ausschalten</summary>
+      <div class="feat-list">${FEATURES.map(f => html`<label class="check plain feat"><input type="checkbox" data-change="feat-toggle" data-k="${f.k}" ${featOn(f.k) ? 'checked' : ''} ${locked ? 'disabled' : ''}><span><strong>${f.label}</strong><small class="muted">${f.desc}</small></span></label>`)}</div>
+      <p class="hint">Immer verfügbar: Dashboard, Aufträge, Kunden, Datensicherung und Einstellungen.</p></details></section>`;
+}
+
+// ---- 18_datev_sheet.js ----
+// ===================== DATEV-Export (Buchungsstapel) =====================
+// Gestellte Rechnungen als DATEV-Buchungsstapel (EXTF, Format 700/21) für den Steuerberater.
+// Erlöse auf Automatikkonten (USt rechnet DATEV selbst heraus), Gegenkonto: Sammeldebitor.
+const DATEV_ACCOUNTS = {
+  '03': { 19: '8400', 7: '8300', 0: '8200', small: '8195', reverse: '8337', label: 'SKR 03' },
+  '04': { 19: '4400', 7: '4300', 0: '4200', small: '4185', reverse: '4337', label: 'SKR 04' }
+};
+function sanDatev(v) {
+  const d = v && typeof v === 'object' ? v : {}, dig = (x, n) => String(x ?? '').replace(/\D/g, '').slice(0, n);
+  return { berater: dig(d.berater, 7), mandant: dig(d.mandant, 5), skr: d.skr === '04' ? '04' : '03', debitor: dig(d.debitor, 9) || '10000', wj: Number.isInteger(d.wj) && d.wj >= 1 && d.wj <= 12 ? d.wj : 1 };
+}
+// DATEV erwartet Windows-1252 (ANSI)
+function toCp1252(s) {
+  const out = new Uint8Array(s.length); let n = 0;
+  for (const ch of s) { const c = ch.codePointAt(0); out[n++] = c < 0x80 || (c >= 0xA0 && c <= 0xFF) ? c : CP1252[ch] || 0x3F; }
+  return out.slice(0, n);
+}
+const dq = v => `"${String(v ?? '').replace(/"/g, '""').replace(/[\r\n;]+/g, ' ').trim()}"`;
+const dAmt = v => Math.abs(v).toFixed(2).replace('.', ',');
+function datevRows(from, to, cfg) {
+  const acc = DATEV_ACCOUNTS[cfg.skr], rows = [];
+  const list = allInvoices().filter(({ inv }) => invIssued(inv) && inv.date >= from && inv.date <= to).sort((a, b) => a.inv.date.localeCompare(b.inv.date) || a.inv.number.localeCompare(b.inv.number));
+  for (const { o, inv } of list) {
+    const c = invCalc(inv), amount = inv.kind === 'Schlussrechnung' ? c.due : c.gross;
+    if (Math.abs(amount) < 0.005) continue;
+    const konto = inv.small ? acc.small : inv.reverse ? acc.reverse : acc[c.rate] || acc[0];
+    const b = inv.buyer || {}, name = b.name || custName(o);
+    rows.push([dAmt(amount), dq(amount < 0 ? 'H' : 'S'), dq('EUR'), '', '', '', cfg.debitor, konto, '', inv.date.slice(8, 10) + inv.date.slice(5, 7), dq(inv.number.slice(0, 36)), '', '', dq(`${inv.kind} ${name}`.slice(0, 60))].join(';'));
+  }
+  return { rows, count: list.length };
+}
+function datevFile(from, to, cfg) {
+  const now = new Date(), ts = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}000`;
+  const fy = from.slice(0, 4), wj = Number(from.slice(5, 7)) >= cfg.wj ? fy : String(Number(fy) - 1), wjBegin = `${wj}${String(cfg.wj).padStart(2, '0')}01`;
+  const head = ['"EXTF"', 700, 21, '"Buchungsstapel"', 13, ts, '', '"RE"', '""', '""', cfg.berater, cfg.mandant, wjBegin, 4, from.replace(/-/g, ''), to.replace(/-/g, ''), dq(`Ausgangsrechnungen ${fmtD(from)} bis ${fmtD(to)}`), '""', 1, 0, 0, '"EUR"', '', '""', '', '', dq(cfg.skr), '', '', '""', '""'].join(';');
+  const cols = 'Umsatz (ohne Soll/Haben-Kz);Soll/Haben-Kennzeichen;WKZ Umsatz;Kurs;Basis-Umsatz;WKZ Basis-Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);BU-Schlüssel;Belegdatum;Belegfeld 1;Belegfeld 2;Skonto;Buchungstext';
+  const { rows, count } = datevRows(from, to, cfg);
+  return { bytes: toCp1252([head, cols, ...rows].join('\r\n') + '\r\n'), count, n: rows.length };
+}
+const monthBounds = (off = -1) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + off); const a = localISO(d); d.setMonth(d.getMonth() + 1); d.setDate(0); return [a, localISO(d)]; };
+ACTIONS['datev-export'] = async () => {
+  const cfg = sanDatev(state.settings.datev), [f0, t0] = monthBounds(-1), acc = DATEV_ACCOUNTS[cfg.skr];
+  const r = await modal({ title: 'DATEV-Export für den Steuerberater', submit: 'Exportieren', wide: true,
+    body: html`<p class="muted">Exportiert alle gestellten Rechnungen (inkl. Abschlags- und Stornorechnungen) als DATEV-Buchungsstapel. Ihr Steuerberater kann die Datei direkt in DATEV Rechnungswesen einlesen.</p>
+    <div class="fields"><div><label for="dv-f">Von (Rechnungsdatum)</label><input id="dv-f" name="from" type="date" required value="${f0}"></div><div><label for="dv-t">Bis</label><input id="dv-t" name="to" type="date" required value="${t0}"></div>
+    <div><label for="dv-b">Beraternummer</label><input id="dv-b" name="berater" inputmode="numeric" maxlength="7" value="${cfg.berater}" placeholder="vom Steuerberater"></div><div><label for="dv-m">Mandantennummer</label><input id="dv-m" name="mandant" inputmode="numeric" maxlength="5" value="${cfg.mandant}" placeholder="vom Steuerberater"></div>
+    <div><label for="dv-s">Kontenrahmen</label><select id="dv-s" name="skr"><option value="03" ${cfg.skr === '03' ? 'selected' : ''}>SKR 03</option><option value="04" ${cfg.skr === '04' ? 'selected' : ''}>SKR 04</option></select></div><div><label for="dv-d">Debitorenkonto (Sammelkonto)</label><input id="dv-d" name="debitor" inputmode="numeric" maxlength="9" value="${cfg.debitor}"></div>
+    <div><label for="dv-w">Wirtschaftsjahr beginnt im</label><select id="dv-w" name="wj">${['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'].map((m, i) => html`<option value="${i + 1}" ${cfg.wj === i + 1 ? 'selected' : ''}>${m}</option>`)}</select></div></div>
+    <details class="adv"><summary>Verwendete Erlöskonten</summary><p class="small muted">${acc.label}: 19 % → ${acc[19]}, 7 % → ${acc[7]}, 0 % → ${acc[0]}, Kleinunternehmer → ${acc.small}, § 13b → ${acc.reverse} (SKR 04: 4400/4300/4200/4185/4337). Bitte mit dem Steuerberater abstimmen.</p></details>`,
+    validate: d => {
+      if (!D(d.from) || !D(d.to) || d.from > d.to) throw new Error('Bitte einen gültigen Zeitraum wählen.');
+      const c = sanDatev({ ...d, wj: Number(d.wj) }), wjOf = s => Number(s.slice(5, 7)) >= c.wj ? Number(s.slice(0, 4)) : Number(s.slice(0, 4)) - 1;
+      if (wjOf(d.from) !== wjOf(d.to)) throw new Error('Der Zeitraum muss innerhalb eines Wirtschaftsjahres liegen (DATEV-Vorgabe). Bitte ggf. zwei Exporte machen.');
+      if (!c.berater || !c.mandant) throw new Error('Bitte Berater- und Mandantennummer eintragen (erhalten Sie von Ihrem Steuerberater).');
+      if (c.debitor.length < 5) throw new Error('Das Debitorenkonto hat mindestens 5 Stellen (z. B. 10000).');
+      return { ...d, cfg: c };
+    } });
+  if (!r) return;
+  state.settings.datev = r.cfg;
+  const f = datevFile(r.from, r.to, r.cfg);
+  if (!f.n) { persist(); throw new Error('Im gewählten Zeitraum gibt es keine gestellten Rechnungen.'); }
+  download(`EXTF_Buchungsstapel_${r.from}_${r.to}.csv`, f.bytes, 'text/x-csv;charset=windows-1252');
+  audit('DATEV-Export', `${f.n} Buchungen ${fmtD(r.from)}–${fmtD(r.to)}`); persist();
+  toast(`DATEV-Datei mit ${f.n} Buchung${f.n === 1 ? '' : 'en'} erstellt. Bitte an Ihren Steuerberater senden.`);
+};
+
+// ===================== Stundenzettel mit Unterschrift des Kunden =====================
+// Ein Stundennachweis friert die Zeiteinträge eines Zeitraums ein und wird vom Auftraggeber auf dem Gerät unterschrieben.
+function sanTimesheets(v) {
+  const sig = s => typeof s === 'string' && s.length < 500000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
+  return arr(v).filter(t => t && typeof t === 'object').slice(0, 500).map(t => ({
+    id: ID(t.id) || uid(), from: D(t.from) || '', to: D(t.to) || '', date: D(t.date) || todayISO(), by: S(t.by, 200), signature: sig(t.signature), paper: t.paper === true, note: S(t.note, 1000),
+    rows: arr(t.rows).filter(x => x && typeof x === 'object').slice(0, 2000).map(x => ({ id: S(x.id, 64), date: D(x.date) || '', emp: S(x.emp, 100), start: S(x.start, 5), end: S(x.end, 5), pause: num(x.pause, 1440), hours: num(x.hours, 24), note: S(x.note, 300) }))
+  }));
+}
+const tsHours = t => r2(t.rows.reduce((s, x) => s + x.hours, 0));
+function timesheetCard(o) {
+  const list = o.timesheets || [];
+  return html`<section class="card"><div class="card-head"><h2>${icon('check')} Stundenzettel mit Unterschrift</h2>${list.length ? html`<span class="badge">${list.length}</span>` : ''}</div>
+    <p class="muted small">Lassen Sie die geleisteten Stunden direkt auf der Baustelle vom Auftraggeber bestätigen – z. B. für Regiearbeiten oder Stundenlohnarbeiten.</p>
+    ${list.length ? html`<div class="list">${[...list].reverse().map(t => html`<div class="dash-row"><div><strong>${fmtD(t.from)} – ${fmtD(t.to)}</strong> · ${fmtH(tsHours(t))}<div class="muted small">${t.signature ? `unterschrieben von ${t.by || 'Auftraggeber'} am ${fmtD(t.date)}` : t.paper ? 'Unterschrift auf Papier' : 'ohne Unterschrift'}</div></div><div class="row-actions"><button class="btn small" data-act="ts-print" data-order="${o.id}" data-id="${t.id}">${icon('download')} Drucken / PDF</button>${isOffice() || !cloudOn() ? html`<button class="btn small ghost" data-act="ts-del" data-order="${o.id}" data-id="${t.id}" aria-label="Stundenzettel löschen">×</button>` : ''}</div></div>`)}</div>` : ''}
+    <div class="row-actions"><button class="btn primary" data-act="ts-new" data-order="${o.id}">${icon('check')} Stundenzettel unterschreiben lassen</button></div></section>`;
+}
+ACTIONS['ts-new'] = async d => {
+  const o = ord(d.order); if (!o) return;
+  const entries = state.time.filter(t => t.orderId === o.id);
+  if (!entries.length) throw new Error('Für diesen Auftrag sind noch keine Zeiten erfasst.');
+  const signedIds = new Set((o.timesheets || []).flatMap(t => t.rows.map(x => x.id)));
+  const open = entries.filter(t => !signedIds.has(t.id)), pool = open.length ? open : entries;
+  const f0 = pool.reduce((m, t) => t.date < m ? t.date : m, pool[0].date), t0 = pool.reduce((m, t) => t.date > m ? t.date : m, pool[0].date);
+  const c = cust(o.customerId);
+  const p = modal({ title: 'Stundenzettel unterschreiben lassen', wide: true, submit: 'Speichern',
+    body: html`<div class="fields"><div><label for="ts-f">Von</label><input id="ts-f" name="from" type="date" required value="${f0}"></div><div><label for="ts-t">Bis</label><input id="ts-t" name="to" type="date" required value="${t0}"></div>
+    <div class="full"><p class="small muted" id="ts-sum"></p></div>
+    <div class="full"><label for="ts-by">Name des Unterzeichners (Auftraggeber)</label><input id="ts-by" name="by" maxlength="200" required value="${c ? (c.contact || c.name) : ''}"></div>
+    <div class="full"><label for="ts-n">Bemerkung (optional)</label><input id="ts-n" name="note" maxlength="1000"></div>
+    <div class="full"><label for="sig">Unterschrift Auftraggeber (mit Finger oder Maus)</label><canvas id="sig" class="sig" width="900" height="300" aria-label="Unterschriftsfeld"></canvas><div class="row-actions"><button type="button" class="btn small" data-act="sig-clear">Unterschrift löschen</button><label class="check plain small"><input type="checkbox" name="paper"><span>Unterschrift erfolgt auf Papier</span></label></div></div>
+    <div class="full"><p class="small muted">Mit der Unterschrift bestätigt der Auftraggeber die aufgeführten Arbeitsstunden.</p></div></div>`,
+    validate: (dd, form) => {
+      if (!D(dd.from) || !D(dd.to) || dd.from > dd.to) throw new Error('Bitte einen gültigen Zeitraum wählen.');
+      const rows = entries.filter(t => t.date >= dd.from && t.date <= dd.to);
+      if (!rows.length) throw new Error('In diesem Zeitraum gibt es keine Zeiteinträge.');
+      const cv = form.querySelector('#sig'); if (!cv.dataset.signed && !dd.paper) throw new Error('Bitte unterschreiben lassen oder „Unterschrift auf Papier“ wählen.');
+      return { ...dd, rows, signature: cv.dataset.signed && !dd.paper ? cv.toDataURL('image/png') : '' };
+    } });
+  const cv = $('#sig'); if (cv) setupSignature(cv);
+  const upd = () => { const f = $('#ts-f'), t = $('#ts-t'), s = $('#ts-sum'); if (!f || !s) return; const l = entries.filter(x => x.date >= f.value && x.date <= t.value); s.textContent = `${l.length} Zeiteintr${l.length === 1 ? 'ag' : 'äge'} · ${fmtH(r2(l.reduce((a, x) => a + x.hours, 0)))}`; };
+  ['#ts-f', '#ts-t'].forEach(sel => { const el = $(sel); if (el) el.addEventListener('change', upd); }); upd();
+  const r = await p; if (!r) return;
+  const sheet = sanTimesheets([{ id: uid(), from: r.from, to: r.to, date: todayISO(), by: S(r.by).trim(), signature: r.signature, paper: !!r.paper, note: r.note,
+    rows: r.rows.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)).map(t => ({ id: t.id, date: t.date, emp: empName(t.employeeId), start: t.start, end: t.end, pause: t.pause, hours: t.hours, note: t.note })) }])[0];
+  o.timesheets = [...(o.timesheets || []), sheet]; o.updatedAt = nowISO();
+  audit('Stundenzettel unterschrieben', `${o.number}: ${fmtH(tsHours(sheet))}`); persist(); rerender();
+  toast('Stundenzettel gespeichert.');
+  return ACTIONS['ts-print']({ order: o.id, id: sheet.id });
+};
+ACTIONS['ts-print'] = d => {
+  const o = ord(d.order), t = o && (o.timesheets || []).find(x => x.id === d.id); if (!t) return;
+  return printDoc(html`${letterHead(o, 'Stundennachweis', [['Auftrag', o.number], ['Zeitraum', `${fmtD(t.from)} – ${fmtD(t.to)}`]])}
+  <p><strong>Bauvorhaben:</strong> ${o.title}${o.address ? ' · ' + o.address : ''}</p>
+  <table><thead><tr><th>Datum</th><th>Mitarbeiter</th><th>Beginn</th><th>Ende</th><th class="r">Pause</th><th class="r">Stunden</th><th>Tätigkeit</th></tr></thead>
+  <tbody>${t.rows.map(x => html`<tr><td>${fmtD(x.date)}</td><td>${x.emp}</td><td>${x.start}</td><td>${x.end}</td><td class="r">${x.pause ? x.pause + ' min' : ''}</td><td class="r">${fmtN(x.hours, 2)}</td><td>${x.note}</td></tr>`)}</tbody>
+  <tfoot><tr><th colspan="5">Summe</th><th class="r">${fmtN(tsHours(t), 2)}</th><th></th></tr></tfoot></table>
+  ${t.note ? html`<p class="prewrap">${t.note}</p>` : ''}<p>Die oben aufgeführten Arbeitsstunden werden bestätigt.</p>
+  <div class="sign"><div>${t.signature ? html`<img class="p-sig" src="${t.signature}" alt="Unterschrift">` : ''}<br>${fmtD(t.date)} – ${t.by || 'Auftraggeber'}</div><div><br><br>Ort, Datum, Unterschrift Auftragnehmer</div></div>${letterFoot()}`);
+};
+ACTIONS['ts-del'] = async d => {
+  const o = ord(d.order); if (!o) return;
+  if (!await confirmDlg({ title: 'Stundenzettel löschen?', message: 'Der unterschriebene Stundenzettel wird gelöscht. Die Zeiteinträge selbst bleiben erhalten.', confirm: 'Löschen' })) return;
+  o.timesheets = (o.timesheets || []).filter(x => x.id !== d.id); audit('Stundenzettel gelöscht', o.number); persist(); rerender();
+};
+
+// ---- 19_calendar.js ----
+// ===================== Kalender & Terminerinnerung an Kunden =====================
+// Kalenderdatei (.ics) für Google/Apple/Outlook: alle geplanten Baustellen und fälligen Aufgaben. Stabile UIDs,
+// damit ein erneuter Import Termine aktualisiert statt verdoppelt. Ein echtes Online-Abo würde voraussetzen, dass
+// der Server die Termine im Klartext kennt – das widerspricht der Ende-zu-Ende-Verschlüsselung.
+// Termin an Kunden: Nachricht + Kalendereintrag per WhatsApp, SMS, E-Mail oder Teilen. Erinnerung am Vortag im Dashboard.
+const icsEsc = v => String(v ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const icsDate = d => d.replace(/-/g, '');
+const icsStamp = () => new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+function icsFold(line) { const out = []; let s = line; while (s.length > 74) { out.push(s.slice(0, 74)); s = ' ' + s.slice(74); } out.push(s); return out.join('\r\n'); }
+function icsEvent({ uid: id, start, end, time, minutes, title, location, desc }) {
+  const L = ['BEGIN:VEVENT', `UID:${id}@handwerkerpilot`, `DTSTAMP:${icsStamp()}`];
+  if (time) { const [h, m] = time.split(':').map(Number), e = new Date(`${start}T${time}:00`); e.setMinutes(e.getMinutes() + (minutes || 60)); const p = n => String(n).padStart(2, '0');
+    L.push(`DTSTART;TZID=Europe/Berlin:${icsDate(start)}T${p(h)}${p(m)}00`, `DTEND;TZID=Europe/Berlin:${localISO(e).replace(/-/g, '')}T${p(e.getHours())}${p(e.getMinutes())}00`); }
+  else L.push(`DTSTART;VALUE=DATE:${icsDate(start)}`, `DTEND;VALUE=DATE:${icsDate(addDays(end || start, 1))}`);
+  L.push(`SUMMARY:${icsEsc(title)}`); if (location) L.push(`LOCATION:${icsEsc(location)}`); if (desc) L.push(`DESCRIPTION:${icsEsc(desc)}`);
+  L.push('END:VEVENT'); return L;
+}
+const ICS_TZ = ['BEGIN:VTIMEZONE', 'TZID:Europe/Berlin', 'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:MESZ', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT', 'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:MEZ', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD', 'END:VTIMEZONE'];
+const icsFile = (name, events) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HandwerkerPilot//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${icsEsc(name)}`, ...ICS_TZ, ...events.flat(), 'END:VCALENDAR'].map(icsFold).join('\r\n') + '\r\n';
+
+ACTIONS['cal-export'] = async () => {
+  const from = addDays(todayISO(), -30);
+  const r = await modal({ title: 'Kalender exportieren', submit: 'Kalenderdatei erstellen',
+    body: html`<p>Erstellt eine Kalenderdatei (.ics) mit allen geplanten Baustellen${featOn('tasks') ? ' und fälligen Aufgaben' : ''}. Öffnen Sie die Datei auf dem Handy oder PC – sie wird in Ihren Kalender (Apple, Google, Outlook) übernommen.</p>
+    <label class="check plain"><input type="checkbox" name="orders" checked><span>Baustellen (Start bis Ende)</span></label>${featOn('tasks') ? html`<label class="check plain"><input type="checkbox" name="tasks" checked><span>Aufgaben mit Fälligkeit</span></label>` : ''}
+    <p class="hint">Nach Änderungen einfach erneut exportieren: Vorhandene Termine werden aktualisiert, nicht verdoppelt. Ein automatisches Online-Kalender-Abo gibt es bewusst nicht – dafür müsste der Server Ihre Termine unverschlüsselt kennen.</p>` });
+  if (!r) return;
+  const ev = [];
+  if (r.orders) for (const o of state.orders) if (o.status !== 'Erledigt' && o.start && (o.end || o.start) >= from)
+    ev.push(icsEvent({ uid: 'o-' + o.id, start: o.start, end: o.end || o.start, title: `${o.title} – ${custName(o)}`, location: o.address, desc: `${o.number}${o.description ? '\n' + o.description.slice(0, 500) : ''}` }));
+  if (r.tasks) for (const t of state.tasks) if (!t.done && t.due && t.due >= from) { const o = t.orderId && ord(t.orderId); ev.push(icsEvent({ uid: 't-' + t.id, start: t.due, title: `Aufgabe: ${t.text}`, desc: o ? `${o.number} · ${o.title}` : '' })); }
+  if (!ev.length) throw new Error('Keine Termine vorhanden. Tragen Sie bei Aufträgen ein Start-Datum ein.');
+  download(`HandwerkerPilot_Kalender_${todayISO()}.ics`, icsFile(`${state.settings.company || 'HandwerkerPilot'} – Baustellen`, ev), 'text/calendar;charset=utf-8');
+  audit('Export', `Kalender (${ev.length} Termine)`); persist(); toast(`Kalenderdatei mit ${ev.length} Termin${ev.length === 1 ? '' : 'en'} erstellt.`);
+};
+
+// ---------- Termin an Kunden ----------
+const fmtLongD = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+function apptText(o, date, time, kind) {
+  const c = cust(o.customerId), s = state.settings, hi = c && c.contact ? `Guten Tag ${c.contact}` : 'Guten Tag';
+  const when = `${fmtLongD(date)}${time ? `, ab ${time} Uhr` : ''}`, who = s.company || s.owner || 'Ihr Handwerksbetrieb';
+  return kind === 'reminder'
+    ? `${hi},\n\nkurze Erinnerung: ${date === addDays(todayISO(), 1) ? 'morgen' : 'am'} ${when} beginnen wir mit „${o.title}“${o.address ? ` (${o.address})` : ''}. Bitte sorgen Sie dafür, dass wir Zugang haben.${s.phone || s.email ? `\n\nBei Fragen erreichen Sie uns unter ${s.phone || s.email}.` : ''}\n\nViele Grüße\n${who}`
+    : `${hi},\n\nhiermit bestätigen wir Ihnen den Termin für „${o.title}“: ${when}${o.end && o.end !== date ? ` (voraussichtlich bis ${fmtD(o.end)})` : ''}${o.address ? `\nOrt: ${o.address}` : ''}.${s.phone || s.email ? `\n\nBei Fragen erreichen Sie uns unter ${s.phone || s.email}.` : ''}\n\nViele Grüße\n${who}`;
+}
+const waPhone = p => { let d = String(p || '').replace(/[^\d+]/g, ''); if (d.startsWith('+')) return d.slice(1); if (d.startsWith('00')) return d.slice(2); if (d.startsWith('0')) return '49' + d.slice(1); return d; };
+let apptCtx = null;
+ACTIONS['appt-send'] = async d => {
+  const o = ord(d.order); if (!o) return; const c = cust(o.customerId), kind = d.kind === 'reminder' ? 'reminder' : 'confirm';
+  const date = o.start || todayISO(), time = o.apptTime || '07:30';
+  apptCtx = { o, kind };
+  const p = modal({ title: kind === 'reminder' ? 'Kunden an Termin erinnern' : 'Termin an Kunden senden', wide: true, submit: 'Fertig', cancel: '',
+    body: html`<div class="fields"><div><label for="ap-d">Datum</label><input id="ap-d" name="date" type="date" value="${date}" data-input="appt-upd"></div><div><label for="ap-t">Uhrzeit (Beginn)</label><input id="ap-t" name="time" type="time" value="${time}" data-input="appt-upd"></div>
+    <div class="full"><label for="ap-x">Nachricht</label><textarea id="ap-x" name="text" rows="9" maxlength="2000">${apptText(o, date, time, kind)}</textarea></div></div>
+    <p class="small muted">${c ? `${c.name}${c.phone ? ' · ' + c.phone : ''}${c.email ? ' · ' + c.email : ''}` : 'Kein Kunde zugeordnet.'}</p>
+    <div class="row-actions">${c && c.phone ? html`<button type="button" class="btn primary" data-act="appt-go" data-via="wa">WhatsApp</button><button type="button" class="btn" data-act="appt-go" data-via="sms">SMS</button>` : ''}${c && c.email ? html`<button type="button" class="btn ${c.phone ? '' : 'primary'}" data-act="appt-go" data-via="mail">E-Mail</button>` : ''}${navigator.share ? html`<button type="button" class="btn" data-act="appt-go" data-via="share">Teilen … (mit Kalendereintrag)</button>` : ''}<button type="button" class="btn ghost" data-act="appt-go" data-via="ics">Kalendereintrag (.ics)</button></div>
+    <p class="hint">Die Nachricht wird in der gewählten App geöffnet – Sie senden sie dort selbst ab.</p>` });
+  await p; apptCtx = null; rerender();
+};
+INPUTS['appt-upd'] = () => { if (!apptCtx) return; const d = $('#ap-d').value, t = $('#ap-t').value, x = $('#ap-x'); if (d && x) x.value = apptText(apptCtx.o, d, t, apptCtx.kind); };
+ACTIONS['appt-go'] = async d => {
+  if (!apptCtx) return; const { o, kind } = apptCtx, c = cust(o.customerId) || {}, date = $('#ap-d').value || o.start || todayISO(), time = $('#ap-t').value, text = $('#ap-x').value;
+  const ics = icsFile('Termin', [icsEvent({ uid: 'appt-' + o.id, start: date, time, minutes: 60, title: `${state.settings.company || 'Handwerker'}: ${o.title}`, location: o.address, desc: text })]);
+  const name = `Termin_${o.number}.ics`;
+  if (d.via === 'wa') window.open(`https://wa.me/${waPhone(c.phone)}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  else if (d.via === 'sms') location.href = `sms:${String(c.phone).replace(/[^\d+]/g, '')}${/iPhone|iPad/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(text)}`;
+  else if (d.via === 'mail') location.href = `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent((kind === 'reminder' ? 'Erinnerung: ' : 'Terminbestätigung: ') + o.title)}&body=${encodeURIComponent(text)}`;
+  else if (d.via === 'share') { const f = new File([ics], name, { type: 'text/calendar' }); try { await navigator.share(navigator.canShare && navigator.canShare({ files: [f] }) ? { text, files: [f] } : { text }); } catch (e) { if (e && e.name === 'AbortError') return; throw e; } }
+  else download(name, ics, 'text/calendar;charset=utf-8');
+  o.apptTime = /^\d{2}:\d{2}$/.test(time) ? time : o.apptTime;
+  if (kind === 'reminder') o.remindedFor = date; else o.confirmedAt = nowISO();
+  audit(kind === 'reminder' ? 'Kunde an Termin erinnert' : 'Termin an Kunden gesendet', `${o.number} · ${d.via}`); persist();
+};
+// Dashboard: Kunden, deren Baustelle morgen (bzw. übermorgen) beginnt und die noch nicht erinnert wurden
+function reminderCard() {
+  if (isWorker()) return '';
+  const t = todayISO(), soon = [addDays(t, 1), addDays(t, 2)];
+  const list = state.orders.filter(o => o.status !== 'Erledigt' && soon.includes(o.start) && o.remindedFor !== o.start && cust(o.customerId)).sort((a, b) => a.start.localeCompare(b.start));
+  if (!list.length) return '';
+  return html`<section class="card"><div class="card-head"><h2>${icon('calendar')} Kunden an Termin erinnern</h2><span class="badge warn">${list.length}</span></div>
+    ${list.slice(0, 6).map(o => html`<div class="dash-row"><div><a href="#/order/${o.id}">${o.title}</a><div class="muted small">${custName(o)} · Beginn ${o.start === soon[0] ? 'morgen' : 'übermorgen'}${o.apptTime ? ', ' + o.apptTime + ' Uhr' : ''}</div></div><button class="btn small" data-act="appt-send" data-order="${o.id}" data-kind="reminder">Erinnern</button></div>`)}</section>`;
+}
 
 // ---- 99_boot.js ----
 // ===================== Start =====================
