@@ -11,7 +11,11 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('/version.json')) return;
+  // Nur die App selbst; andere Seiten unter derselben Adresse (z. B. /website/) laufen am Service Worker vorbei.
+  const scope = new URL(self.registration.scope).pathname;
+  if (u.pathname.startsWith(scope + 'website/')) return;
   if (r.mode === 'navigate') {
+    if (u.pathname !== scope && u.pathname !== scope + 'index.html') return;
     // Online: immer die neueste Version laden (und für offline merken). Offline: gespeicherte Version.
     e.respondWith(fetch(r.url, { cache: 'no-store', credentials: 'same-origin' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); }
