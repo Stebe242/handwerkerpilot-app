@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-92lzBGPsbgmLaSB37KcUemTupNHtOoVrkpY90Opbcqc='; style-src 'sha256-LKYRaB+tltM9CUQ/NsJMb999BlXRZbdrqLCYVRp3hd4='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BU05yLpsc00cwjGZRZ3zA9ntlrozKuM4UnuOFUX8Xnw='; style-src 'sha256-kvopX7O/JjLO9mgFXOxbEcgjr4yW6KRAOoJ4rP2n0D8='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -673,6 +673,12 @@ body.previewing .tabbar{display:none}
 .bio-btn{width:100%;margin-top:8px}
 .gate-or{text-align:center;color:var(--muted);font-size:13px;margin:14px 0 4px}
 .bio-box{border-top:1px solid var(--line);padding-top:14px}.bio-box h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:16px}
+/* 1.0.17: Rechnungsliste – ganze Zeile anklickbar */
+tr.click-row{cursor:pointer}tr.click-row:hover td{background:rgba(255,255,255,.04)}tr.click-row:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.linklike{background:none;border:0;padding:0;font:inherit;color:var(--gold);text-decoration:underline;cursor:pointer}
+/* 1.0.17: PLZ und Ort getrennt */
+.zip-city{display:grid;grid-template-columns:6.5em 1fr;gap:10px}
+.zip-city>div{min-width:0}
 </style>
 </head>
 <body class="gated">
@@ -696,7 +702,7 @@ body.previewing .tabbar{display:none}
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.16', build: '2026-12-04', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.17', build: '2026-12-06', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -828,7 +834,7 @@ async function unseal(v) {
   try { return await aesDecrypt(dek, v.iv, v.ct); } catch { throw new Error('Datensatz konnte nicht entschlüsselt werden (beschädigt oder falscher Schlüssel).'); }
 }
 
-const emptyState = () => ({ schema: 2, settings: { company: '', owner: '', street: '', zipCity: '', phone: '', email: '', autoLockMin: 10, backupDays: 7, lastBackupAt: '', ...sanSettingsExtras({}) }, customers: [], orders: [], tasks: [], photos: [], seq: {}, audit: [], catalog: defaultCatalog(), employees: [], time: [], timers: [], offerSeq: {}, invoiceSeq: {} });
+const emptyState = () => ({ schema: 2, settings: { company: '', owner: '', street: '', zip: '', city: '', zipCity: '', phone: '', email: '', autoLockMin: 10, backupDays: 7, lastBackupAt: '', ...sanSettingsExtras({}) }, customers: [], orders: [], tasks: [], photos: [], seq: {}, audit: [], catalog: defaultCatalog(), employees: [], time: [], timers: [], offerSeq: {}, invoiceSeq: {} });
 const cust = id => state.customers.find(c => c.id === id);
 const ord = id => state.orders.find(o => o.id === id);
 const custName = o => (state.customers.find(c => c.id === o.customerId) || {}).name || o.cName || 'Kein Kunde';
@@ -858,12 +864,23 @@ function sanChecklist(c) {
   if (!c || typeof c !== 'object' || !Array.isArray(c.items)) return null;
   return { title: S(c.title, 100) || 'Checkliste', items: c.items.slice(0, 300).map(i => typeof i === 'string' ? { id: uid(), text: S(i), done: false } : { id: ID(i && i.id) || uid(), text: S(i && i.text), done: !!i && i.done === true }).filter(i => i.text) };
 }
+// PLZ und Ort getrennt; zipCity bleibt als zusammengesetzter Wert (ältere Versionen/Team-Geräte schreiben nur zipCity)
+function splitZipCity(v) {
+  const t = String(v || '').replace(/\s+/g, ' ').trim(), m = /^(?:D\s*-?\s*)?(\d{5})(?!\d)[\s,]*(.*)$/i.exec(t) || /^(.*?)[\s,]*(?:D\s*-?\s*)?(?<!\d)(\d{5})$/i.exec(t);
+  if (!m) return ['', t];
+  return /^\d{5}$/.test(m[1]) ? [m[1], m[2].trim()] : [m[2], m[1].trim()];
+}
+function sanZipCity(s) {
+  let zip = S(s.zip, 10).trim(), city = S(s.city).trim(); const zc = S(s.zipCity).trim(), joined = [zip, city].filter(Boolean).join(' ');
+  if (zc && zc !== joined) [zip, city] = splitZipCity(zc);
+  return { zip, city, zipCity: [zip, city].filter(Boolean).join(' ') };
+}
 function sanitizeState(o) {
   if (!o || typeof o !== 'object') throw new Error('Die Daten haben ein ungültiges Format.');
   const st = emptyState(), seen = new Set();
   const uniq = id => { let x = ID(id); if (!x || seen.has(x)) x = uid(); seen.add(x); return x; };
   const s = o.settings && typeof o.settings === 'object' ? o.settings : {};
-  st.settings = { company: S(s.company), owner: S(s.owner), street: S(s.street), zipCity: S(s.zipCity), phone: S(s.phone, 50), email: S(s.email, 120), autoLockMin: AUTOLOCK.includes(s.autoLockMin) ? s.autoLockMin : 10, backupDays: [0, 3, 7, 14, 30].includes(s.backupDays) ? s.backupDays : 7, lastBackupAt: s.lastBackupAt ? TS(s.lastBackupAt) : '', ...sanSettingsExtras(s) };
+  st.settings = { company: S(s.company), owner: S(s.owner), street: S(s.street), ...sanZipCity(s), phone: S(s.phone, 50), email: S(s.email, 120), autoLockMin: AUTOLOCK.includes(s.autoLockMin) ? s.autoLockMin : 10, backupDays: [0, 3, 7, 14, 30].includes(s.backupDays) ? s.backupDays : 7, lastBackupAt: s.lastBackupAt ? TS(s.lastBackupAt) : '', ...sanSettingsExtras(s) };
   st.customers = arr(o.customers).filter(c => c && typeof c === 'object').slice(0, 20000).map(c => ({ id: uniq(c.id), name: S(c.name).trim() || 'Unbenannt', contact: S(c.contact), phone: S(c.phone, 50), email: S(c.email, 120), street: S(c.street, 300), zip: S(c.zip, 10), city: S(c.city), business: c.business === true, vatId: S(c.vatId, 20).replace(/\s+/g, '').toUpperCase(), buyerRef: S(c.buyerRef, 100), notes: S(c.notes, LIMITS.long), createdAt: TS(c.createdAt), updatedAt: TS(c.updatedAt) }));
   const cids = new Set(st.customers.map(c => c.id));
   st.orders = arr(o.orders).filter(x => x && typeof x === 'object').slice(0, 50000).map(x => ({ id: uniq(x.id), number: S(x.number, 30).trim(), customerId: cids.has(x.customerId) ? x.customerId : '', title: S(x.title).trim() || 'Ohne Bezeichnung', type: E(x.type, TYPES, 'Sonstiges'), priority: E(x.priority, PRIO, 'Normal'), status: E(x.status, STATUS, 'Angebot'), address: S(x.address, 300), start: D(x.start), end: D(x.end), description: S(x.description, LIMITS.long), value: N(x.value), checklist: sanChecklist(x.checklist), createdAt: TS(x.createdAt), updatedAt: TS(x.updatedAt), ...sanOrderExtras(x) }));
@@ -1586,7 +1603,7 @@ ROUTES.settings = () => {
     <div class="logo-box">${s.logo ? html`<img class="logo-prev" src="${s.logo}" alt="Ihr Firmenlogo">` : html`<div class="logo-prev empty">Kein Logo</div>`}<div><strong>Firmenlogo</strong><p class="muted small">Erscheint auf Angeboten, Rechnungen, Berichten und allen Ausdrucken${s.logoInApp ? ' sowie oben in der App' : ''}. PNG oder JPG, am besten mit transparentem oder weißem Hintergrund.</p>
     <div class="row-actions"><label class="btn ${s.logo ? '' : 'primary'}">${icon('camera')} ${s.logo ? 'Logo ändern' : 'Logo hochladen'}<input type="file" accept="image/png,image/jpeg,image/webp" data-change="logo-upload" class="sr-only"></label>${s.logo ? html`<button class="btn ghost" data-act="logo-del">${icon('trash')} Entfernen</button>` : ''}</div>
     ${s.logo ? html`<label class="check plain"><input type="checkbox" data-change="logo-inapp" ${s.logoInApp ? 'checked' : ''}><span>Logo auch oben in der App anzeigen</span></label>` : ''}</div></div>
-    <form data-form="settings-company" class="fields"><div class="full"><label for="s-co">Firmenname</label><input id="s-co" name="company" maxlength="200" value="${s.company}" autocomplete="organization"></div><div><label for="s-ow">Inhaber / Ansprechpartner</label><input id="s-ow" name="owner" maxlength="200" value="${s.owner}" autocomplete="name"></div><div><label for="s-ph">Telefon</label><input id="s-ph" name="phone" maxlength="50" value="${s.phone}" type="tel" autocomplete="tel"></div><div><label for="s-st">Straße, Hausnummer</label><input id="s-st" name="street" maxlength="200" value="${s.street}" autocomplete="street-address"></div><div><label for="s-zc">PLZ, Ort</label><input id="s-zc" name="zipCity" maxlength="200" value="${s.zipCity}"></div><div class="full"><label for="s-em">E-Mail</label><input id="s-em" name="email" maxlength="120" value="${s.email}" type="email" autocomplete="email"></div><div class="full"><button class="btn primary" type="submit">Betriebsdaten speichern</button></div></form></section>
+    <form data-form="settings-company" class="fields"><div class="full"><label for="s-co">Firmenname</label><input id="s-co" name="company" maxlength="200" value="${s.company}" autocomplete="organization"></div><div><label for="s-ow">Inhaber / Ansprechpartner</label><input id="s-ow" name="owner" maxlength="200" value="${s.owner}" autocomplete="name"></div><div><label for="s-ph">Telefon</label><input id="s-ph" name="phone" maxlength="50" value="${s.phone}" type="tel" autocomplete="tel"></div><div><label for="s-st">Straße, Hausnummer</label><input id="s-st" name="street" maxlength="200" value="${s.street}" autocomplete="street-address"></div><div class="zip-city"><div><label for="s-zip">PLZ</label><input id="s-zip" name="zip" maxlength="10" value="${s.zip}" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" title="5-stellige Postleitzahl"></div><div><label for="s-city">Ort</label><input id="s-city" name="city" maxlength="200" value="${s.city}" autocomplete="address-level2"></div></div><div class="full"><label for="s-em">E-Mail</label><input id="s-em" name="email" maxlength="120" value="${s.email}" type="email" autocomplete="email"></div><div class="full"><button class="btn primary" type="submit">Betriebsdaten speichern</button></div></form></section>
   <section class="card"><h2>Sicherheit</h2>
     ${meta && meta.encrypted ? html`<div class="alert ok"><p><strong>Passwortschutz aktiv.</strong> Alle Daten und Fotos sind auf diesem Gerät verschlüsselt (AES-256-GCM, Schlüsselableitung PBKDF2-SHA256 mit ${KDF_ITER.toLocaleString('de-DE')} Runden).</p></div>
       <label for="alock">Automatisch sperren nach Inaktivität</label><select id="alock" data-change="autolock">${AUTOLOCK.map(m => html`<option value="${m}" ${m === s.autoLockMin ? 'selected' : ''}>${m ? m + ' Minuten' : 'Nie (nicht empfohlen)'}</option>`)}</select>
@@ -2099,7 +2116,8 @@ ACTIONS['snapshot-drop'] = async () => {
 // ===================== Einstellungen & Sicherheit =====================
 FORMS['settings-company'] = d => {
   if (d.email && !mailOk(d.email.trim())) throw new Error('Die E-Mail-Adresse sieht ungültig aus.');
-  Object.assign(state.settings, { company: S(d.company).trim(), owner: S(d.owner).trim(), street: S(d.street).trim(), zipCity: S(d.zipCity).trim(), phone: S(d.phone, 50).trim(), email: S(d.email, 120).trim() });
+  if (d.zip && !/^\d{5}$/.test(String(d.zip).trim())) throw new Error('Die Postleitzahl muss 5 Ziffern haben.');
+  Object.assign(state.settings, { company: S(d.company).trim(), owner: S(d.owner).trim(), street: S(d.street).trim(), ...sanZipCity({ zip: d.zip, city: d.city }), phone: S(d.phone, 50).trim(), email: S(d.email, 120).trim() });
   audit('Betriebsdaten geändert'); persist(); rerender(); toast('Betriebsdaten gespeichert.');
 };
 CHANGES['autolock'] = el => { state.settings.autoLockMin = AUTOLOCK.includes(Number(el.value)) ? Number(el.value) : 10; audit('Auto-Sperre geändert', state.settings.autoLockMin + ' min'); persist(); };
@@ -2194,7 +2212,10 @@ function showLock() {
   showGate(html`<h1>${icon('lock')} Gesperrt</h1><p class="muted">Ihre Daten sind verschlüsselt. Bitte ${bioOn() ? `mit ${BIO_NAME()} oder Passwort` : 'Passwort eingeben'}.</p>
   ${bioOn() ? html`<button type="button" class="btn primary big bio-btn" data-act="bio-unlock">${icon('lock')} Mit ${BIO_NAME()} entsperren</button><p class="gate-or">oder mit Passwort</p>` : ''}
   <form data-form="unlock" class="stack"><label for="ul-pw">Passwort</label><input id="ul-pw" name="pw" type="password" autocomplete="current-password" required maxlength="200"><p class="form-error" id="ul-err" role="alert" hidden></p><button class="btn ${bioOn() ? '' : 'primary'} big" type="submit">Entsperren</button></form>
-  <details class="adv"><summary>Passwort vergessen?</summary><p class="hint">Das Passwort kann aus Sicherheitsgründen nicht zurückgesetzt werden – auch nicht vom Hersteller. Sie können die App zurücksetzen (alle Daten auf diesem Gerät werden gelöscht) und anschließend ein Backup wiederherstellen.</p><button class="btn small danger" data-act="gate-reset">App zurücksetzen …</button></details>
+  <details class="adv"><summary>Passwort vergessen?</summary>
+  <p class="hint"><strong>Im Team als Chef:</strong> Mit Ihrem Wiederherstellungsschlüssel legen Sie ein neues Passwort fest. Die Betriebsdaten werden danach neu geladen.</p><button class="btn small" data-act="pw-recover-chef">Mit Wiederherstellungsschlüssel zurücksetzen …</button>
+  <p class="hint mt"><strong>Im Team als Büro oder Mitarbeiter:</strong> Bitten Sie den Chef um einen Link zum Zurücksetzen (Einstellungen → Team → „Passwort zurücksetzen“) und öffnen Sie ihn auf diesem Gerät.</p>
+  <p class="hint mt"><strong>Nur auf diesem Gerät (ohne Team):</strong> Das Passwort kann aus Sicherheitsgründen von niemandem zurückgesetzt werden. Sie können die App zurücksetzen und anschließend ein Backup wiederherstellen.</p><button class="btn small danger" data-act="gate-reset">App zurücksetzen …</button></details>
   <p class="fine">${APP.name} ${APP.version}${APP.stage ? ` · ${APP.stage}` : ''}</p>`);
   if (bioOn() && document.visibilityState === 'visible') setTimeout(() => { if ($('.bio-btn')) ACTIONS['bio-unlock']({ auto: true }).catch(() => {}); }, 350);
 }
@@ -2338,6 +2359,7 @@ async function boot() {
   try { db = await idbOpen(); } catch (err) { console.error(err); showFatal('Speicher nicht verfügbar', 'Der lokale Speicher des Browsers kann nicht geöffnet werden (' + msgOf(err) + '). Mögliche Ursachen: privater Modus, Speicher voll oder deaktivierte Website-Daten.'); return; }
   db.onversionchange = () => { db.close(); showFatal('Daten wurden zurückgesetzt', 'In einem anderen Fenster wurden alle Daten gelöscht. Bitte die Seite neu laden.'); };
   try { meta = await idbGet('meta'); } catch (err) { showRecovery(err); return; }
+  if (resetParam()) { showReset(); return; }
   if (!meta) { if (joinParam()) showJoin(); else showSetup(); return; }
   if (meta.encrypted) { showLock(); return; }
   await openData();
@@ -3668,7 +3690,7 @@ async function cloudRegister(d) {
   const s = await signUpOrIn(d.email, d.pw);
   const raw = rand(32); await useCdk(raw);
   const code = newRecoveryCode();
-  const cid = await rpc('create_company', { p_name: S(d.company, 120).trim(), p_wrapped: await sealC(s.uk, raw, 'hp-cdk'), p_recovery: await sealC(await recoveryKey(code), raw, 'hp-recovery'), p_member_name: await encName(d.name) });
+  const cid = await rpc('create_company', { p_name: S(d.company, 120).trim(), p_wrapped: await sealC(s.uk, raw, 'hp-cdk'), p_recovery: await sealC(await recoveryKey(code), raw, 'hp-recovery'), p_member_name: await encName(d.name), p_check: await recoveryCheck(code) });
   Object.assign(cloud, { cid, cname: S(d.company, 120).trim(), role: 'chef', name: S(d.name, 100).trim() });
   return code;
 }
@@ -3711,7 +3733,8 @@ ACTIONS['rc-copy'] = async d => { try { await navigator.clipboard.writeText(d.co
 
 const loginBody = () => html`<p class="muted">Mit dem Konto anmelden, das Sie bei der Registrierung bzw. Einladung angelegt haben. Die Daten Ihres Betriebs werden danach auf dieses Gerät geladen.</p>
   <label for="cl-em">E-Mail-Adresse</label><input id="cl-em" name="email" type="email" autocomplete="username" required maxlength="200">
-  <label for="cl-pw" class="mt">Passwort</label><input id="cl-pw" name="pw" type="password" autocomplete="current-password" required maxlength="200">`;
+  <label for="cl-pw" class="mt">Passwort</label><input id="cl-pw" name="pw" type="password" autocomplete="current-password" required maxlength="200">
+  <p class="hint">Passwort vergessen? Chef: <button type="button" class="linklike" data-act="pw-recover-chef">mit Wiederherstellungsschlüssel zurücksetzen</button>. Büro/Mitarbeiter: den Chef um einen Link zum Zurücksetzen bitten.</p>`;
 ACTIONS['cloud-login'] = async () => {
   const r = await modal({ title: 'Beim Betrieb anmelden', submit: 'Anmelden', body: loginBody(),
     validate: async d => { checkCloudInput(d, false); try { const n = await cloudLogin(d.email, d.pw); return { pw: d.pw, n }; } catch (e) { failCloud(e); } } });
@@ -3805,8 +3828,9 @@ async function renderTeamBox() {
     const invites = isChef() ? await api(`invites?company_id=eq.${cloud.cid}&used_by=is.null&select=id,role,name_enc,created_at,expires_at&order=created_at.desc`) : [];
     for (const i of invites) i.name = i.name_enc ? await decName(i.name_enc) : '';
     const ROLE_OPTS = m => html`<label class="sr-only" for="mr-${m.id}">Rolle von ${m.name}</label><select id="mr-${m.id}" data-change="member-role" data-id="${m.id}">${Object.entries(ROLES).map(([k, l]) => html`<option value="${k}" ${k === m.role ? 'selected' : ''}>${l}</option>`)}</select>`;
-    render(host, html`<div class="list">${cloud.members.map(m => html`<div class="item"><div class="item-main"><strong>${m.name}${m.id === cloud.uid ? ' (Sie)' : ''}</strong><span class="small muted">${ROLES[m.role]} · ${ROLE_INFO[m.role]}${m.active ? '' : ' · pausiert'}</span></div>
-      <div class="item-meta">${isChef() && m.id !== cloud.uid ? html`${ROLE_OPTS(m)}<button class="btn small ghost" data-act="member-active" data-id="${m.id}">${m.active ? 'Pausieren' : 'Aktivieren'}</button><button class="icon-btn" data-act="member-del" data-id="${m.id}" aria-label="${m.name} entfernen" title="Aus dem Betrieb entfernen">${icon('trash')}</button>` : html`<span class="badge">${ROLES[m.role]}</span>`}</div></div>`)}</div>
+    const rh = await recoveryHint();
+    render(host, html`${rh}<div class="list">${cloud.members.map(m => html`<div class="item"><div class="item-main"><strong>${m.name}${m.id === cloud.uid ? ' (Sie)' : ''}</strong><span class="small muted">${ROLES[m.role]} · ${ROLE_INFO[m.role]}${m.active ? '' : ' · pausiert'}</span></div>
+      <div class="item-meta">${isChef() && m.id !== cloud.uid ? html`${ROLE_OPTS(m)}${m.role !== 'chef' ? html`<button class="btn small ghost" data-act="member-reset" data-id="${m.id}" title="Link zum Zurücksetzen des Passworts erzeugen">Passwort zurücksetzen</button>` : ''}<button class="btn small ghost" data-act="member-active" data-id="${m.id}">${m.active ? 'Pausieren' : 'Aktivieren'}</button><button class="icon-btn" data-act="member-del" data-id="${m.id}" aria-label="${m.name} entfernen" title="Aus dem Betrieb entfernen">${icon('trash')}</button>` : html`<span class="badge">${ROLES[m.role]}</span>`}</div></div>`)}</div>
       ${invites.length ? html`<h3 class="mt">Offene Einladungen</h3><div class="list">${invites.map(i => html`<div class="item"><div class="item-main"><strong>${i.name || 'Einladung'}</strong><span class="small muted">${ROLES[i.role]} · gültig bis ${fmtDT(i.expires_at)}</span></div><div class="item-meta"><button class="icon-btn" data-act="invite-del" data-id="${i.id}" aria-label="Einladung zurückziehen" title="Zurückziehen">${icon('trash')}</button></div></div>`)}</div>` : ''}`);
   } catch (e) { render(host, html`<p class="small warn-text">${e.kind === 'offline' ? 'Teamliste nur mit Internetverbindung verfügbar.' : msgOf(e)}</p>`); }
 }
@@ -3852,7 +3876,7 @@ ACTIONS['member-del'] = async d => {
 ACTIONS['recovery-new'] = async () => {
   if (!await confirmDlg({ title: 'Neuen Wiederherstellungsschlüssel erzeugen?', confirm: 'Erzeugen', danger: false, message: 'Der bisherige Wiederherstellungsschlüssel wird ungültig.' })) return;
   const code = newRecoveryCode();
-  await rpc('set_recovery', { p_company: cloud.cid, p_recovery: await sealC(await recoveryKey(code), unb64(cloud.cdk), 'hp-recovery') });
+  await rpc('set_recovery', { p_company: cloud.cid, p_recovery: await sealC(await recoveryKey(code), unb64(cloud.cdk), 'hp-recovery'), p_check: await recoveryCheck(code) });
   audit('Wiederherstellungsschlüssel erneuert'); persist();
   await showRecoveryCode(code, false);
 };
@@ -4481,13 +4505,14 @@ ACTIONS['inv-del'] = async d => {
 ACTIONS['inv-open'] = d => { ui.invOpen = ui.invOpen === d.id ? '' : d.id; rerender(); };
 
 // ---------- Rechnung stellen (GoBD: ab hier unveränderbar) ----------
-function sellerSnap() { const s = state.settings; return { company: s.company, owner: s.owner, street: s.street, zipCity: s.zipCity, phone: s.phone, email: s.email, taxId: s.taxId, vatId: s.vatId, iban: s.iban, bic: s.bic, bankName: s.bankName, bank: s.bank }; }
+function sellerSnap() { const s = state.settings; return { company: s.company, owner: s.owner, street: s.street, zip: s.zip, city: s.city, zipCity: s.zipCity, phone: s.phone, email: s.email, taxId: s.taxId, vatId: s.vatId, iban: s.iban, bic: s.bic, bankName: s.bankName, bank: s.bank }; }
 function buyerSnap(c) { return { name: c.name, contact: c.contact, street: c.street, zip: c.zip, city: c.city, email: c.email, vatId: c.vatId || '', business: !!c.business }; }
 function invProblems(o, inv) {
   const s = state.settings, c = cust(o.customerId), p = [];
   if (!inv.items.length) p.push('Die Rechnung hat keine Positionen.');
   if (inv.items.some(i => !i.title.trim())) p.push('Mindestens eine Position hat keine Bezeichnung.');
-  if (!(s.company || s.owner) || !s.street || !s.zipCity) p.push('Ihr Firmenname und Ihre Anschrift fehlen (Einstellungen → Betriebsdaten).');
+  if (!(s.company || s.owner) || !s.street || !s.city) p.push('Ihr Firmenname und Ihre Anschrift fehlen (Einstellungen → Betriebsdaten).');
+  else if (!s.zip) p.push('Ihre Postleitzahl fehlt (Einstellungen → Betriebsdaten → PLZ). Sie wird für die E-Rechnung benötigt.');
   if (!s.taxId && !s.vatId) p.push('Steuernummer oder USt-IdNr. fehlt (Leistungen & Preise → Angebote & Steuern).');
   if (!c) p.push('Dem Auftrag ist kein Kunde zugeordnet.');
   else if (!c.street || !(c.zip || c.city)) p.push(`Die Anschrift von „${c.name}“ ist unvollständig.`);
@@ -4582,19 +4607,25 @@ ACTIONS['inv-dun'] = async d => {
 const UNIT_CODES = { 'm²': 'MTK', 'm2': 'MTK', 'qm': 'MTK', 'm': 'MTR', 'lfm': 'MTR', 'm³': 'MTQ', 'Std': 'HUR', 'Std.': 'HUR', 'h': 'HUR', 'Stk': 'H87', 'St': 'H87', 'Stück': 'H87', 'l': 'LTR', 'kg': 'KGM', 't': 'TNE', 'Psch': 'LS', 'psch': 'LS', 'pauschal': 'LS', 'Tag': 'DAY', 'Rolle': 'XRO', 'Sack': 'XSA' };
 const xe = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const xa = v => (Math.round(v * 100) / 100).toFixed(2);
-function zipCitySplit(v) { const m = /^\s*(\d{4,5})\s+(.+)$/.exec(v || ''); return m ? [m[1], m[2].trim()] : ['', String(v || '').trim()]; }
+// Verkäuferdaten der gestellten Rechnung; was beim Stellen fehlte (z. B. PLZ bei Rechnungen vor 1.0.17), kommt aus den aktuellen Betriebsdaten
+function xrSeller(inv) {
+  const s = { ...(inv.seller || {}) }, cur = state.settings;
+  if (!s.zip) { const [z, c] = splitZipCity(s.zipCity); s.zip = z; s.city = s.city || c; }
+  if (!s.zip && cur.zip) { s.zip = cur.zip; s.city = cur.city; }
+  for (const k of ['phone', 'email', 'iban', 'bic', 'bankName', 'street']) if (!s[k] && cur[k]) s[k] = cur[k];
+  return s;
+}
 function xrechnungProblems(o, inv) {
-  const s = inv.seller || {}, b = inv.buyer || {}, p = [];
+  const s = xrSeller(inv), b = inv.buyer || {}, p = [];
   if (!invIssued(inv)) p.push('Erst „Rechnung stellen“ – Entwürfe sind keine E-Rechnung.');
-  if (!s.phone || !s.email) p.push('Für die E-Rechnung werden Ihre Telefonnummer und E-Mail benötigt (Einstellungen → Betriebsdaten; danach neue Rechnung).');
+  if (!s.phone || !s.email) p.push('Für die E-Rechnung werden Ihre Telefonnummer und E-Mail benötigt (Einstellungen → Betriebsdaten).');
   if (!s.iban) p.push('Für die E-Rechnung wird Ihre IBAN benötigt (Leistungen & Preise → Angebote & Steuern).');
   if (!b.email) p.push('Die E-Mail-Adresse des Kunden fehlt (für die elektronische Adresse des Empfängers).');
-  if (!zipCitySplit(s.zipCity)[0]) p.push('Ihre PLZ fehlt im Feld „PLZ und Ort“.');
+  if (!s.zip) p.push('Ihre Postleitzahl fehlt (Einstellungen → Betriebsdaten → Feld „PLZ“).');
   return p;
 }
 function xrechnungXml(o, inv) {
-  const s = inv.seller, b = inv.buyer, c = invCalc(inv), sg = c.sign;
-  const [sZip, sCity] = zipCitySplit(s.zipCity);
+  const s = xrSeller(inv), b = inv.buyer, c = invCalc(inv), sg = c.sign, sZip = s.zip, sCity = s.city;
   const cat = inv.small ? 'E' : inv.reverse ? 'AE' : 'S', rate = c.rate;
   const reason = inv.small ? 'Kleinunternehmer gemäß § 19 UStG' : inv.reverse ? 'Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG)' : '';
   const taxCat = (tag, withReason) => `<cac:${tag}><cbc:ID>${cat}</cbc:ID><cbc:Percent>${xa(rate)}</cbc:Percent>${withReason && reason ? `<cbc:TaxExemptionReason>${xe(reason)}</cbc:TaxExemptionReason>` : ''}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:${tag}>`;
@@ -4725,11 +4756,11 @@ ROUTES.invoices = () => {
   return html`${pageHead('Rechnungen', 'Rechnungen, offene Posten und Mahnungen. Neue Rechnung: Auftrag wählen – die Positionen kommen aus dem Angebot.', html`<button class="btn primary" data-act="inv-pick">${icon('plus')} Neue Rechnung</button>`)}
   <div class="metrics">${stat('Offen', eur(openSum))}${stat('Überfällig', over.length ? `${over.length} · ${eur(overSum)}` : '0', over.length)}${stat(`Umsatz ${y} (netto)`, eur(year))}${stat('Entwürfe', all.filter(x => x.inv.status === 'Entwurf').length)}</div>
   <section class="card"><div class="toolbar"><div class="tabs" role="group" aria-label="Rechnungen filtern">${INV_FILTERS.map(s => html`<button class="tab ${s === f ? 'active' : ''}" data-act="inv-filter" data-v="${s}" aria-pressed="${s === f}">${s}<span class="count">${cnt(s)}</span></button>`)}</div><button class="btn small" data-act="csv-invoices">${icon('download')} CSV</button></div>
-  ${list.length ? html`<div class="table-wrap"><table class="calc"><thead><tr><th>Rechnung</th><th>Kunde / Auftrag</th><th>Datum</th><th>Status</th><th class="num">Betrag</th><th class="num">Offen</th></tr></thead><tbody>${list.map(({ o, inv }) => { const c = invCalc(inv), [lab, cls] = invStateLabel(inv); return html`<tr><td><a href="#/order/${o.id}/rechnung" data-act="inv-goto" data-id="${inv.id}">${inv.number || 'Entwurf'}</a><br><span class="small muted">${inv.kind}</span></td><td>${(inv.buyer && inv.buyer.name) || custName(o)}<br><span class="small muted">${o.number} · ${o.title}</span></td><td class="nowrap">${fmtD(inv.date)}${invIssued(inv) && inv.kind !== 'Stornorechnung' ? html`<br><span class="small muted">fällig ${fmtD(inv.dueDate)}</span>` : ''}</td><td><span class="badge ${cls}">${lab}</span>${inv.dunning.length ? html`<br><span class="small muted">${DUN_LABEL[inv.dunning[inv.dunning.length - 1].level]}</span>` : ''}</td><td class="num">${eur(c.due)}</td><td class="num">${inv.status === 'Gestellt' && inv.kind !== 'Stornorechnung' ? eur(c.open) : '–'}</td></tr>`; })}</tbody></table></div>`
+  ${list.length ? html`<div class="table-wrap"><table class="calc"><thead><tr><th>Rechnung</th><th>Kunde / Auftrag</th><th>Datum</th><th>Status</th><th class="num">Betrag</th><th class="num">Offen</th></tr></thead><tbody>${list.map(({ o, inv }) => { const c = invCalc(inv), [lab, cls] = invStateLabel(inv); return html`<tr class="click-row" data-act="inv-goto" data-order="${o.id}" data-id="${inv.id}" tabindex="0" role="link" aria-label="${invTitle(inv)} öffnen"><td><a href="#/order/${o.id}/rechnung">${inv.number || 'Entwurf'}</a><br><span class="small muted">${inv.kind}</span></td><td>${(inv.buyer && inv.buyer.name) || custName(o)}<br><span class="small muted">${o.number} · ${o.title}</span></td><td class="nowrap">${fmtD(inv.date)}${invIssued(inv) && inv.kind !== 'Stornorechnung' ? html`<br><span class="small muted">fällig ${fmtD(inv.dueDate)}</span>` : ''}</td><td><span class="badge ${cls}">${lab}</span>${inv.dunning.length ? html`<br><span class="small muted">${DUN_LABEL[inv.dunning[inv.dunning.length - 1].level]}</span>` : ''}</td><td class="num">${eur(c.due)}</td><td class="num">${inv.status === 'Gestellt' && inv.kind !== 'Stornorechnung' ? eur(c.open) : '–'}</td></tr>`; })}</tbody></table></div>`
   : empty(all.length ? 'Keine Rechnungen mit diesem Status' : 'Noch keine Rechnungen', all.length ? '' : 'Öffnen Sie einen Auftrag und wählen Sie den Reiter „Rechnung“. Dort wird die Rechnung mit einem Tipp aus dem Angebot erstellt.')}</section>`;
 };
 ACTIONS['inv-filter'] = d => { ui.invFilter = d.v; rerender(); };
-ACTIONS['inv-goto'] = d => { ui.invOpen = d.id; };
+ACTIONS['inv-goto'] = d => { ui.invOpen = d.id; go(`#/order/${d.order}/rechnung`); scrollToInv(d.id); };
 ACTIONS['csv-invoices'] = () => {
   const rows = [['Rechnungsnummer', 'Art', 'Status', 'Rechnungsdatum', 'Fällig', 'Kunde', 'Auftrag', 'Netto', 'USt-Satz', 'USt', 'Brutto', 'Abschläge', 'Zahlbetrag', 'Bezahlt', 'Offen']];
   for (const { o, inv } of allInvoices().filter(x => invIssued(x.inv)).sort((a, b) => a.inv.number.localeCompare(b.inv.number))) { const c = invCalc(inv), n = v => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); rows.push([inv.number, inv.kind, inv.status, fmtD(inv.date), fmtD(inv.dueDate), (inv.buyer || {}).name || custName(o), o.number, n(c.net), c.rate, n(c.vat), n(c.gross), n(c.ded), n(c.due), n(c.paid), n(c.open)]); }
@@ -4797,6 +4828,7 @@ ACTIONS['inv-pick'] = async d => {
   if (draft && r.kind === 'auto') { ui.invOpen = draft.id; go(`#/order/${o.id}/rechnung`); scrollToInv(draft.id); toast('Zu diesem Auftrag gibt es bereits einen Rechnungsentwurf – hier können Sie weitermachen.', 'info'); return; }
   return ACTIONS['inv-new']({ order: o.id, kind });
 };
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('click-row')) { e.preventDefault(); e.target.click(); } });
 
 // ---- 14_bio.js ----
 // ===================== Face ID / Touch ID / Fingerabdruck (WebAuthn mit PRF) =====================
@@ -4869,6 +4901,121 @@ function bioSettingsTpl() {
   return html`<div class="bio-box mt"><h3>${icon('lock')} Entsperren mit ${BIO_NAME()}</h3>${bioOn()
     ? html`<p class="small"><span class="badge ok">aktiv</span> seit ${fmtD((meta.bio.createdAt || '').slice(0, 10))} auf diesem Gerät.</p><div class="row-actions"><button class="btn ghost" data-act="bio-disable">Ausschalten</button></div>`
     : html`<p class="small muted">Schneller entsperren ohne Passwort-Eingabe. Benötigt iOS 18 oder neuer bzw. einen aktuellen Browser.</p><div class="row-actions"><button class="btn" data-act="bio-enable">${icon('lock')} ${BIO_NAME()} einrichten</button></div>`}</div>`;
+}
+
+// ---- 15_reset.js ----
+// ===================== Passwort vergessen im Team-Betrieb =====================
+// Chef: Wiederherstellungsschlüssel → Betriebsschlüssel entpacken → neues Passwort; der Server prüft nur einen Prüfwert (SHA-256).
+// Büro/Mitarbeiter: Chef erzeugt einen einmaligen Link (enthält den Betriebsschlüssel, verpackt mit einem Geheimnis im Link-Anker).
+// In beiden Fällen bleibt alles Ende-zu-Ende-verschlüsselt: Passwort und Schlüssel verlassen das Gerät nie.
+const recoveryCheck = code => sha256hex('hp-recovery-check:' + String(code).toUpperCase().replace(/[^A-Z0-9]/g, ''));
+async function anonRpc(fn, args) {
+  const r = await rawCall('/rest/v1/rpc/' + fn, { method: 'POST', body: args });
+  if (!r.ok) throw new CloudError('http', serverMsg(r.data, r.status), r.status, r.data && r.data.code);
+  return r.data;
+}
+function resetParam() {
+  const m = /^#\/reset\/([0-9a-f-]{36})\.([A-Za-z0-9_-]{40,50})$/i.exec(location.hash || '');
+  return m ? { id: m[1].toLowerCase(), secret: m[2] } : null;
+}
+// Lokale Daten dieses Geräts verwerfen (sie sind mit dem vergessenen Passwort verschlüsselt) – ohne Neuladen
+async function clearLocalData() {
+  await saveChain.catch(() => {}); blockSaves = true; dek = null; state = null; revokeAllPhotos(); cloudForget();
+  await tx('readwrite', s => { s.clear(); }); meta = null;
+  if (bc) bc.postMessage({ t: 'wiped', from: TAB });
+}
+const LOSS_NOTE = 'Die Daten des Betriebs werden danach neu vom Server geladen. Fotos und noch nicht übertragene Änderungen auf diesem Gerät gehen dabei verloren.';
+
+// ---------- Chef: mit Wiederherstellungsschlüssel ----------
+ACTIONS['pw-recover-chef'] = async () => {
+  const r = await modal({ title: 'Chef-Passwort zurücksetzen', submit: 'Passwort zurücksetzen', wide: true,
+    body: html`<p class="muted">Sie benötigen den <strong>Wiederherstellungsschlüssel</strong>, den Sie beim Anlegen des Betriebs ausgedruckt oder gespeichert haben (8 Gruppen à 4 Zeichen).</p>
+    <div class="fields"><div class="full"><label for="rc-em">E-Mail-Adresse des Chef-Kontos</label><input id="rc-em" name="email" type="email" autocomplete="username" required maxlength="200"></div>
+    <div class="full"><label for="rc-code">Wiederherstellungsschlüssel</label><input id="rc-code" name="code" class="mono" required maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"></div></div>
+    <div class="mt">${cloudPwFields('rc')}</div>
+    <div class="alert warn mt"><p>${LOSS_NOTE}</p></div>`,
+    validate: async d => {
+      checkCloudInput(d);
+      const norm = String(d.code).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (norm.length !== 32) throw new Error('Der Wiederherstellungsschlüssel hat 32 Zeichen (8 Gruppen à 4). Bitte vollständig eingeben.');
+      const check = await recoveryCheck(norm), rows = await anonRpc('recovery_lookup', { p_email: d.email, p_check: check });
+      if (!rows || !rows.length) throw new Error('E-Mail-Adresse oder Wiederherstellungsschlüssel ist falsch. Hinweis: Schlüssel, die vor Version 1.0.17 erzeugt wurden, müssen einmal neu erzeugt werden.');
+      const s = await cloudSecrets(d.pw, d.email), rk = await recoveryKey(norm); let n = 0;
+      for (const row of rows) {
+        let raw; try { raw = await openC(rk, row.recovery_wrapped, 'hp-recovery'); } catch { continue; }
+        await anonRpc('recover_chef', { p_company: row.company_id, p_email: d.email, p_check: check, p_secret: s.secret, p_wrapped: await sealC(s.uk, raw, 'hp-cdk') }); n++;
+      }
+      if (!n) throw new Error('Der Wiederherstellungsschlüssel passt nicht. Bitte prüfen Sie die Eingabe.');
+      return { email: d.email.trim(), pw: d.pw };
+    } });
+  if (!r) return;
+  await reconnectAfterReset(r.email, r.pw, 'Chef-Passwort mit Wiederherstellungsschlüssel zurückgesetzt');
+};
+async function reconnectAfterReset(email, pw, note) {
+  showGate(html`<div class="center"><div class="spinner"></div><p class="muted">Neues Passwort ist gesetzt. Gerät wird neu eingerichtet …</p></div>`);
+  await clearLocalData();
+  try { await cloudLogin(email, pw); } catch (e) { cloud = null; cdkKey = null; showSetup(); toast('Passwort geändert. Bitte jetzt anmelden: ' + msgOf(e), 'info'); return; }
+  if (resetParam()) history.replaceState(null, '', location.pathname + location.search + '#/dashboard');
+  const st = emptyState(); st.employees = [];
+  await finishCloudSetup(pw, st, note);
+  audit('Passwort zurückgesetzt', note); persist();
+  toast('Neues Passwort ist aktiv. Bitte merken – auch dieses Gerät ist jetzt damit geschützt.');
+}
+
+// ---------- Büro/Mitarbeiter: Link vom Chef ----------
+ACTIONS['member-reset'] = async d => {
+  const m = cloud.members.find(x => x.id === d.id); if (!m) return;
+  if (!await confirmDlg({ title: `Passwort von ${m.name} zurücksetzen?`, confirm: 'Link erzeugen', danger: false, message: `Sie erhalten einen Link, mit dem ${m.name} ein neues Passwort festlegt. Der Link ist 2 Tage gültig und nur einmal nutzbar. Das alte Passwort funktioniert danach nicht mehr, alle Geräte der Person werden abgemeldet.` })) return;
+  const secret = rand(32), key = await importAes(secret);
+  const id = await rpc('create_reset', { p_company: cloud.cid, p_user: m.id, p_wrapped: await sealC(key, unb64(cloud.cdk), 'hp-reset') });
+  const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : CLOUD.app;
+  const link = `${base}#/reset/${id}.${b64u(secret)}`;
+  audit('Link zum Zurücksetzen erzeugt', m.name); persist();
+  await modal({ title: 'Link zum Zurücksetzen', submit: 'Fertig', cancel: '', wide: true, body: html`<p>Senden Sie diesen Link an <strong>${m.name}</strong>. Er ist <strong>2 Tage</strong> gültig und kann nur einmal verwendet werden.</p>
+    <label for="inv-link">Link</label><textarea id="inv-link" class="mono" rows="3" readonly>${link}</textarea>
+    <div class="row-actions"><button type="button" class="btn small" data-act="inv-copy">Kopieren</button>${navigator.share ? html`<button type="button" class="btn small" data-act="inv-share">Teilen …</button>` : ''}</div>
+    <p class="hint">Der Link enthält den Schlüssel zu Ihren Betriebsdaten. Bitte nur direkt an die Person senden (z. B. per Messenger).</p>` });
+};
+function showReset() {
+  const rp = resetParam();
+  showGate(html`<h1>${icon('lock')} Neues Passwort festlegen</h1><p class="muted" id="rs-info">Link wird geprüft …</p>
+  <form data-form="pw-reset" class="stack"><div class="fields"><div class="full"><label for="rs-em">Ihre E-Mail-Adresse</label><input id="rs-em" name="email" type="email" required maxlength="200" autocomplete="username"></div></div>
+  <div>${cloudPwFields('rs')}</div><div class="alert warn"><p>${LOSS_NOTE}</p></div>
+  <p class="form-error" id="rs-err" role="alert" hidden></p>
+  <button class="btn primary big" type="submit">Passwort speichern</button></form>
+  <p class="fine">${APP.name} ${APP.version} · <a href="#/" data-act="reset-cancel">Abbrechen</a></p>`, true);
+  if (!rp) return;
+  anonRpc('get_reset', { p_id: rp.id }).then(rows => {
+    const info = $('#rs-info'); if (!info) return; const r = rows && rows[0];
+    if (!r) { info.textContent = 'Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet. Bitte beim Chef einen neuen Link anfordern.'; info.className = 'warn-text'; return; }
+    info.textContent = `Betrieb „${r.company_name}“ (${ROLES[r.role] || r.role}). Link gültig bis ${fmtDT(r.expires_at)}.`;
+  }).catch(e => { const info = $('#rs-info'); if (info) info.textContent = msgOf(e); });
+}
+ACTIONS['reset-cancel'] = () => { history.replaceState(null, '', location.pathname + location.search); location.reload(); };
+FORMS['pw-reset'] = async (d, f) => {
+  const err = $('#rs-err'), btn = f.querySelector('button[type=submit]'), rp = resetParam(); err.hidden = true;
+  try {
+    if (!rp) throw new Error('Der Link ist unvollständig. Bitte den Link vollständig öffnen.');
+    checkCloudInput(d); btn.disabled = true; btn.textContent = 'Wird gespeichert …';
+    const rows = await anonRpc('get_reset', { p_id: rp.id }), r = rows && rows[0];
+    if (!r) throw new Error('Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet.');
+    let raw; try { raw = await openC(await importAes(unb64u(rp.secret)), r.wrapped_key, 'hp-reset'); } catch { throw new Error('Der Link ist unvollständig oder beschädigt. Bitte den Link vollständig kopieren.'); }
+    const s = await cloudSecrets(d.pw, d.email);
+    const cid = await anonRpc('redeem_reset', { p_id: rp.id, p_email: d.email, p_secret: s.secret });
+    // Betriebsschlüssel mit dem neuen Passwort verpacken
+    await signIn(d.email, d.pw); await rpc('set_my_key', { p_company: cid, p_wrapped: await sealC(s.uk, raw, 'hp-cdk') });
+    await reconnectAfterReset(d.email.trim(), d.pw, 'Passwort per Link vom Chef zurückgesetzt');
+  } catch (e) { err.textContent = msgOf(e); err.hidden = false; if (document.contains(btn)) { btn.disabled = false; btn.textContent = 'Passwort speichern'; } }
+};
+ROUTES.reset = () => html`${pageHead('Passwort zurücksetzen')}<section class="card"><p>Dieser Link dient zum Zurücksetzen eines Passworts. Er sollte auf dem Gerät der betreffenden Person geöffnet werden.</p>
+  <div class="row-actions"><button class="btn" data-act="reset-start">Trotzdem hier ein neues Passwort festlegen …</button></div><p class="hint">${LOSS_NOTE}</p></section>`;
+ACTIONS['reset-start'] = () => showReset();
+
+// ---------- Hinweis für Betriebe mit altem Wiederherstellungsschlüssel ----------
+async function recoveryHint() {
+  if (!cloudOn() || !isChef()) return '';
+  try { if (await rpc('recovery_ready', { p_company: cloud.cid })) return ''; } catch { return ''; }
+  return html`<div class="alert warn mt"><p><strong>Bitte einmal einen neuen Wiederherstellungsschlüssel erzeugen.</strong> Nur damit können Sie Ihr Chef-Passwort zurücksetzen, falls Sie es vergessen.</p><button class="btn small" data-act="recovery-new">Neuen Schlüssel erzeugen …</button></div>`;
 }
 
 // ---- 99_boot.js ----
