@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-C9MP7kGPjRIt0Ws1EOWXJpiPJbSDHwVyyf/BT5pjpo4='; style-src 'sha256-i1VGstp0CtlVf60tob3CypymxNtsMWree2qnQL5zVxk='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j/FSr3Lq9/T4oAZtVRX4u7y0Zzp0ACViAaO4MzjfDYk='; style-src 'sha256-i1VGstp0CtlVf60tob3CypymxNtsMWree2qnQL5zVxk='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -713,7 +713,7 @@ img.ph-wait{min-height:90px;background:repeating-linear-gradient(45deg,rgba(255,
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.19', build: '2026-12-06', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.20', build: '2026-12-06', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -1449,7 +1449,7 @@ ROUTES.dashboard = () => {
   const stat = (label, value) => html`<div class="metric static"><span class="metric-label">${label}</span><span class="metric-value">${value}</span></div>`;
   return html`${pageHead(`${greet}${owner ? ', ' + owner : ''}!`, fmtLong(new Date()), newOrderBtn())}
   ${abBanner()}${backupDue() ? html`<div class="alert warn"><p><strong>Backup empfohlen:</strong> ${st.settings.lastBackupAt ? `Die letzte Sicherung ist ${daysSince(st.settings.lastBackupAt)} Tage alt.` : 'Es wurde noch kein Backup erstellt.'} Ihre Daten liegen nur auf diesem Gerät.</p><button class="btn small" data-go="backup">Jetzt sichern</button></div>` : ''}
-  ${reminderCard()}${isEmpty ? html`<section class="card"><h2>Willkommen bei HandwerkerPilot 👋</h2><p class="muted">In drei Schritten startklar:</p><ol class="steps"><li><a href="#/settings">Betriebsdaten eintragen</a> – erscheinen auf Ausdrucken und Berichten.</li><li><a href="#/customers">Ersten Kunden anlegen</a>.</li><li>Einen Auftrag anlegen und Checkliste, Aufgaben und Fotos zuordnen.</li></ol><p class="small muted">Zu viele Funktionen? Unter <a href="#/settings">Einstellungen → Funktionen</a> gibt es einen <strong>Einfach-Modus</strong>.</p><div class="row-actions"><button class="btn primary" data-act="customer-new">${icon('plus')} Ersten Kunden anlegen</button><button class="btn ghost" data-act="demo-load">Mit Beispieldaten ausprobieren</button></div></section>` : ''}
+  ${demoBanner()}${reminderCard()}${isEmpty ? html`<section class="card"><h2>Willkommen bei HandwerkerPilot 👋</h2><p class="muted">In drei Schritten startklar:</p><ol class="steps"><li><a href="#/settings">Betriebsdaten eintragen</a> – erscheinen auf Ausdrucken und Berichten.</li><li><a href="#/customers">Ersten Kunden anlegen</a>.</li><li>Einen Auftrag anlegen und Checkliste, Aufgaben und Fotos zuordnen.</li></ol><p class="small muted">Zu viele Funktionen? Unter <a href="#/settings">Einstellungen → Funktionen</a> gibt es einen <strong>Einfach-Modus</strong>.</p><div class="row-actions"><button class="btn primary" data-act="customer-new">${icon('plus')} Ersten Kunden anlegen</button><button class="btn ghost" data-act="demo-load">Mit Beispieldaten ausprobieren</button></div></section>` : ''}
   <div class="metrics">${metric('Aktive Baustellen', active.length, 'sites', false, 'Baustellen ansehen')}${metric('Offene Angebote / pausiert', planned.length, 'orders', false, 'Aufträge ansehen')}${metric('Offene Aufgaben', open.length, 'tasks', false, 'Aufgaben ansehen')}${metric('Überfällige Aufgaben', over.length, 'tasks', over.length > 0, 'Jetzt prüfen')}</div>
   <div class="metrics">${isWorker() ? stat('Kunden', st.customers.length) : metric('Kunden', st.customers.length, 'customers', false, 'Kunden ansehen')}${metric('Offene Checklisten', cls.length, 'checklists', false, 'Checklisten ansehen')}${metric('Termine nächste 7 Tage', events.length, 'plan', false, 'Wochenplan ansehen')}${metric('Abgeschlossene Aufträge', done.length, 'orders', false, 'Erledigte ansehen', 'Erledigt')}</div>
   ${dashExtras()}
@@ -1628,7 +1628,7 @@ ROUTES.settings = () => {
   <div class="grid2">
   <section class="card"><h2>Speicher</h2><div id="storage-info"><p class="muted">Wird ermittelt …</p></div><p class="hint">Der Browser kann Daten bei Speichermangel löschen, solange kein „dauerhafter Speicher“ gewährt wurde. Backups bleiben trotzdem unverzichtbar.</p></section>
   <section class="card"><h2>Daten</h2><p class="muted">Beispieldaten helfen beim Ausprobieren. „Alle Daten löschen“ entfernt sämtliche Kunden, Aufträge, Fotos, Einstellungen und den Passwortschutz endgültig von diesem Gerät.</p>
-    <div class="row-actions">${cloudOn() ? '' : html`<button class="btn" data-act="demo-load">Beispieldaten hinzufügen</button>`}<button class="btn danger" data-act="reset-all">${icon('trash')} Alle Daten löschen</button></div></section></div>
+    <div class="row-actions">${cloudOn() ? '' : html`<button class="btn" data-act="demo-load">Beispieldaten hinzufügen</button>`}${hasDemo() && (!cloudOn() || isOffice()) ? html`<button class="btn" data-act="demo-remove">Beispieldaten entfernen</button>` : ''}<button class="btn danger" data-act="reset-all">${icon('trash')} Alle Daten löschen</button></div></section></div>
   <section class="card"><div class="card-head"><h2>Aktivitätsprotokoll</h2><button class="btn small" data-act="audit-export">${icon('download')} Exportieren</button></div><p class="muted small">Sicherheitsrelevante Vorgänge (Backups, Wiederherstellungen, Löschungen, Passwortänderungen). Gespeichert ${meta && meta.encrypted ? 'verschlüsselt ' : ''}auf diesem Gerät, maximal ${LIMITS.audit} Einträge.</p>
   ${state.audit.length ? html`<div class="table-wrap"><table><thead><tr><th>Zeitpunkt</th><th>Vorgang</th><th>Details</th></tr></thead><tbody>${[...state.audit].reverse().slice(0, 25).map(a => html`<tr><td class="nowrap">${fmtDT(a.ts)}</td><td>${a.action}</td><td class="muted">${a.detail}</td></tr>`)}</tbody></table></div>` : html`<p class="muted">Noch keine Einträge.</p>`}</section>`;
 };
@@ -3881,6 +3881,7 @@ function cloudCard() {
     <div id="cloud-status">${cloudStatusTpl()}</div>
     <div class="row-actions"><button class="btn" data-act="cloud-sync">Jetzt abgleichen</button>${isChef() ? html`<button class="btn primary" data-act="invite-new">${icon('plus')} Person einladen</button>` : ''}<button class="btn ghost" data-act="cloud-logout">Abmelden …</button></div>
     ${isOffice() ? html`<h3 class="mt">Team</h3><div id="team-box"><p class="muted small">Wird geladen …</p></div>` : ''}
+    ${deleteZoneTpl()}
     ${isChef() ? html`<details class="adv mt"><summary>Wiederherstellungsschlüssel</summary><p class="hint">Falls der bisherige Schlüssel verloren ging, können Sie einen neuen erzeugen. Der alte wird damit ungültig.</p><button class="btn small" data-act="recovery-new">Neuen Schlüssel erzeugen …</button></details>` : ''}</section>`;
 }
 async function renderTeamBox() {
@@ -4175,6 +4176,47 @@ function buildDemo() {
   task('Weihnachtsfeier Team planen', null, 'Niedrig', null);
   return { customers: Object.keys(cu).length, orders: orders.length, employees: team.length };
 }
+
+// ===================== Beispieldaten wieder entfernen =====================
+// Erkennt die Beispieldaten am Kennzeichen „(Beispiel)“ bzw. dem Vermerk „Beispieldaten“. Entfernt werden die
+// Beispielkunden mit ihren Aufträgen (inkl. Angeboten, Rechnungen, Fotos, Aufgaben, Zeiten), die Beispiel-Mitarbeiter
+// und die allgemeinen Beispielaufgaben. Im Team-Betrieb werden die Löschungen an alle Geräte übertragen.
+const DEMO_TASKS = ['Firmenwagen zum TÜV', 'Werkzeugprüfung (DGUV V3) terminieren', 'Weihnachtsfeier Team planen'];
+const isDemoName = n => /\(Beispiel\)\s*$/.test(String(n || ''));
+function demoSet() {
+  const cs = new Set(state.customers.filter(c => isDemoName(c.name) || /^Beispieldaten/.test(c.notes || '')).map(c => c.id));
+  const os = new Set(state.orders.filter(o => cs.has(o.customerId)).map(o => o.id));
+  const es = new Set(state.employees.filter(e => isDemoName(e.name)).map(e => e.id));
+  const ts = state.tasks.filter(t => os.has(t.orderId) || (!t.orderId && DEMO_TASKS.includes(t.text)));
+  const tm = state.time.filter(t => os.has(t.orderId) || es.has(t.employeeId));
+  const ph = state.photos.filter(p => os.has(p.orderId));
+  return { cs, os, es, ts, tm, ph, any: cs.size + os.size + es.size + ts.length > 0 };
+}
+const hasDemo = () => !!state && demoSet().any;
+ACTIONS['demo-remove'] = async () => {
+  if (cloudOn() && !isOffice()) throw new Error('Beispieldaten kann nur der Chef bzw. das Büro entfernen.');
+  const d = demoSet(); if (!d.any) { toast('Es sind keine Beispieldaten vorhanden.', 'info'); return; }
+  const inv = state.orders.filter(o => d.os.has(o.id)).reduce((n, o) => n + o.invoices.length, 0);
+  if (!await confirmDlg({ title: 'Beispieldaten entfernen?', confirm: 'Beispieldaten entfernen', danger: true,
+    message: `Entfernt werden:\n• ${d.cs.size} Beispielkunden mit ${d.os.size} Aufträgen${inv ? ` (inkl. ${inv} Test-Rechnungen)` : ''}\n• ${d.ts.length} Aufgaben, ${d.tm.length} Zeiteinträge${d.ph.length ? `, ${d.ph.length} Fotos` : ''}\n• ${d.es.size} Beispiel-Mitarbeiter\n\nIhre eigenen Daten bleiben unverändert.${cloudOn() ? ' Die Beispieldaten verschwinden auch auf allen anderen Geräten des Betriebs.' : ''}\n\nAchtung: Haben Sie bei Beispielkunden eigene Aufträge angelegt, werden diese mit entfernt.` })) return;
+  const tIds = new Set(d.ts.map(t => t.id)), tmIds = new Set(d.tm.map(t => t.id)), phIds = d.ph.map(p => p.id);
+  state.customers = state.customers.filter(c => !d.cs.has(c.id));
+  state.orders = state.orders.filter(o => !d.os.has(o.id));
+  state.tasks = state.tasks.filter(t => !tIds.has(t.id));
+  state.time = state.time.filter(t => !tmIds.has(t.id));
+  state.timers = state.timers.filter(t => !d.os.has(t.orderId) && !d.es.has(t.employeeId));
+  state.photos = state.photos.filter(p => !d.os.has(p.orderId));
+  state.employees = state.employees.filter(e => !d.es.has(e.id));
+  // Nummernkreise auf den höchsten verbliebenen Stand zurücksetzen (Beispiel-Nummern werden wieder frei)
+  const maxOf = (re, list) => { const m = {}; for (const v of list) { const x = re.exec(v || ''); if (x) m[x[1]] = Math.max(m[x[1]] || 0, +x[2]); } return m; };
+  const so = maxOf(/^A-(\d{4})-(\d+)$/, state.orders.map(o => o.number)), sa = maxOf(/^AN-(\d{4})-(\d+)$/, state.orders.map(o => o.offer && o.offer.number)), sr = maxOf(/^RE-(\d{4})-(\d+)$/, allInvoices().map(x => x.inv.number));
+  state.seq = so; state.offerSeq = sa; state.invoiceSeq = sr;
+  audit('Beispieldaten entfernt', `${d.cs.size} Kunden, ${d.os.size} Aufträge`);
+  if (await persist()) await deletePhotoData(phIds);
+  if (cloudOn()) cloudSync({ manual: true });
+  rerender(); toast('Beispieldaten entfernt. Sie starten jetzt mit Ihren eigenen Daten.');
+};
+const demoBanner = () => hasDemo() && (!cloudOn() || isOffice()) ? html`<div class="alert info"><p><strong>Sie sehen Beispieldaten.</strong> Wenn Sie mit Ihren eigenen Daten starten möchten, entfernen Sie die Beispiele mit einem Klick.</p><button class="btn small" data-act="demo-remove">Beispieldaten entfernen</button></div>` : '';
 
 // ---- 12_pdf.js ----
 // ===================== PDF-Erzeugung (ohne Fremdbibliothek) =====================
@@ -5079,6 +5121,38 @@ async function recoveryHint() {
   try { if (await rpc('recovery_ready', { p_company: cloud.cid })) return ''; } catch { return ''; }
   return html`<div class="alert warn mt"><p><strong>Bitte einmal einen neuen Wiederherstellungsschlüssel erzeugen.</strong> Nur damit können Sie Ihr Chef-Passwort zurücksetzen, falls Sie es vergessen.</p><button class="btn small" data-act="recovery-new">Neuen Schlüssel erzeugen …</button></div>`;
 }
+
+// ===================== Konto bzw. Betrieb selbst löschen (Art. 17 DSGVO) =====================
+async function cloudDetach() { await cloudSaveChain.catch(() => {}); await tx('readwrite', s => { s.delete('cloud'); }); cloudForget(); }
+function deleteZoneTpl() {
+  if (!cloudOn()) return '';
+  return html`<details class="adv mt"><summary>Konto${isChef() ? ' oder Betrieb' : ''} löschen</summary>
+    ${isChef() ? html`<p class="small muted"><strong>Betrieb löschen:</strong> Löscht den Betrieb „${cloud.cname}“ mit allen Daten auf dem Server, auch Fotos, Einladungen und alle Zugänge Ihres Teams. Auf diesem Gerät bleiben die Daten erhalten, die App arbeitet dann ohne Team weiter.</p><button class="btn small danger" data-act="company-delete">${icon('trash')} Betrieb löschen …</button>` : ''}
+    <p class="small muted mt"><strong>Konto löschen:</strong> Löscht Ihr Benutzerkonto (${cloud.email}) endgültig vom Server.${isChef() ? ' Gibt es außer Ihnen keine weiteren Mitglieder, wird der Betrieb mit gelöscht.' : ' Die Daten des Betriebs werden danach von diesem Gerät entfernt.'}</p><button class="btn small danger" data-act="account-delete">${icon('trash')} Mein Konto löschen …</button></details>`;
+}
+ACTIONS['company-delete'] = async () => {
+  if (!isChef()) throw new Error('Nur der Chef kann den Betrieb löschen.');
+  const others = cloud.members.filter(m => m.id !== cloud.uid && m.active).length;
+  const r = await confirmDlg({ title: 'Betrieb endgültig löschen?', confirm: 'Betrieb löschen', requireText: cloud.cname,
+    message: `Der Betrieb „${cloud.cname}“ wird mit allen Daten vom Server gelöscht.${others ? ` ${others} weitere${others === 1 ? 's Mitglied verliert' : ' Mitglieder verlieren'} sofort den Zugang.` : ''} Das kann nicht rückgängig gemacht werden.\n\nAuf diesem Gerät bleiben Ihre Daten erhalten.`,
+    extra: html`<label class="check plain"><input type="checkbox" name="account" checked><span>Mein Benutzerkonto (${cloud.email}) ebenfalls löschen</span></label>` });
+  if (!r) return;
+  await rpc('delete_company', { p_company: cloud.cid, p_name: cloud.cname });
+  if (r.account) { try { await rpc('delete_my_account', {}); } catch (e) { toast('Der Betrieb ist gelöscht, das Konto konnte nicht gelöscht werden: ' + msgOf(e), 'error'); } }
+  const name = cloud.cname; await cloudDetach();
+  audit('Betrieb gelöscht', name + (r.account ? ' (mit Konto)' : '')); persist(); rerender();
+  toast(`Betrieb „${name}“ gelöscht${r.account ? ', Konto gelöscht' : ''}. Ihre Daten auf diesem Gerät sind erhalten.`);
+};
+ACTIONS['account-delete'] = async () => {
+  const chef = isChef();
+  const r = await confirmDlg({ title: 'Konto endgültig löschen?', confirm: 'Konto löschen', requireText: 'LÖSCHEN',
+    message: `Ihr Benutzerkonto ${cloud.email} wird endgültig vom Server gelöscht.${chef ? ' Sind Sie allein im Betrieb, wird auch der Betrieb mit allen Daten auf dem Server gelöscht.' : ' Sie verlieren den Zugang zum Betrieb, und die Daten des Betriebs werden von diesem Gerät entfernt.'}`,
+    extra: chef ? html`<label class="check plain"><input type="checkbox" name="keep" checked><span>Daten auf diesem Gerät behalten (App arbeitet ohne Team weiter)</span></label>` : '' });
+  if (!r) return;
+  await rpc('delete_my_account', {});
+  if (chef && r.keep) { await cloudDetach(); audit('Konto gelöscht'); persist(); rerender(); toast('Ihr Konto wurde gelöscht. Ihre Daten auf diesem Gerät sind erhalten.'); return; }
+  toast('Ihr Konto wurde gelöscht.'); await wipeAll();
+};
 
 // ---- 16_autobackup.js ----
 // ===================== Automatische Sicherung =====================
