@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sNBjEV1p4tOEKiSxtkZyQkKcOwECiIQwM2igW7765zA='; style-src 'sha256-V2kWdk2FLKb7QEksUVV7l3CRzfsDTvpks7NiGPncKcM='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4/nirm68XC+f448ijBpgcvu9csc81lLai0gKhV9m7Ys='; style-src 'sha256-lqG2/4cz/k4mtOeozZL+VYXWhjduJqLZMYa2AT/jflI='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -696,6 +696,20 @@ img.ph-wait{min-height:90px;background:repeating-linear-gradient(45deg,rgba(255,
 .chip-check:has(input:checked){border-color:var(--gold,#e0b84a);background:rgba(224,184,74,.12)}
 .gate-mode .choice{cursor:pointer}.gate-mode .choice:has(input:checked){border-color:var(--gold,#e0b84a);box-shadow:0 0 0 1px var(--gold,#e0b84a) inset;background:rgba(224,184,74,.08)}
 .gate-mode .choice:has(input:focus-visible){outline:2px solid var(--gold,#e0b84a);outline-offset:2px}
+/* Lieferanten & Kalkulation */
+.cat-pick{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.cat-pick .cat-line{flex:1}
+.cat-pick input.qty,table.calc input.qty{width:6em;padding:6px 8px;text-align:right}
+.cat-search{margin-bottom:8px}
+.calc-box{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px}
+.calc-box .kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.calc-box .kv.total{border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+.check-cell{display:flex;align-items:flex-end}
+.inline-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.inline-form input[type=search]{flex:1;min-width:200px}
+/* Lohn & Stunden */
+.month-label{min-width:10em;text-align:center;display:inline-block}
+table.pay td,table.pay th{white-space:nowrap}
+#print tr.muted-row td{color:#888;background:#f4f4f4}
 </style>
 </head>
 <body class="gated">
@@ -719,7 +733,7 @@ img.ph-wait{min-height:90px;background:repeating-linear-gradient(45deg,rgba(255,
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.22', build: '2026-12-06', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.23', build: '2026-12-06', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -2472,7 +2486,7 @@ Object.assign(ICONS, {
 });
 const BASIS = { wall: 'Wandfläche', ceiling: 'Deckenfläche', floor: 'Bodenfläche', skirting: 'Sockelleisten', manual: 'Manuell' };
 const BASIS_UNIT = { wall: 'm²', ceiling: 'm²', floor: 'm²', skirting: 'm', manual: '' };
-const MUNITS = ['l', 'kg', 'm²', 'm', 'Stk', 't', 'Rolle', 'Sack'];
+const MUNITS = ['l', 'kg', 'm²', 'm', 'm³', 'Stk', 't', 'Rolle', 'Sack', 'Pak', 'Karton', 'Eimer', 'Dose', 'Paar', 'Satz'];
 const OFFER_STATUS = ['Entwurf', 'Versendet', 'Angenommen', 'Abgelehnt'];
 const WEATHER = ['sonnig', 'bewölkt', 'Regen', 'Wind/Sturm', 'Frost', 'Schnee', 'Hitze'];
 const DEFAULT_INTRO = 'Sehr geehrte Damen und Herren,\nvielen Dank für Ihre Anfrage. Gerne bieten wir Ihnen die folgenden Leistungen an:';
@@ -2490,7 +2504,7 @@ const tradeOf = o => TYPE_TRADE[o.type] || 'Allgemein';
 function sanSettingsExtras(s) {
   return { vatRate: [0, 7, 19].includes(s.vatRate) ? s.vatRate : 19, smallBusiness: s.smallBusiness === true, offerValidDays: [14, 30, 60, 90].includes(s.offerValidDays) ? s.offerValidDays : 30, followUpDays: [0, 7, 10, 14, 21].includes(s.followUpDays) ? s.followUpDays : 10, warrantyYears: [2, 4, 5].includes(s.warrantyYears) ? s.warrantyYears : 5, vobRule: s.vobRule !== false, offerIntro: typeof s.offerIntro === 'string' ? S(s.offerIntro, 2000) : DEFAULT_INTRO, offerOutro: typeof s.offerOutro === 'string' ? S(s.offerOutro, 2000) : DEFAULT_OUTRO, bank: S(s.bank, 300), taxId: S(s.taxId, 60), ...sanInvoiceSettings(s), logo: typeof s.logo === 'string' && s.logo.length < 400000 && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s.logo) ? s.logo : '', logoInApp: s.logoInApp !== false, trades: arr(s.trades).filter(t => TRADES.includes(t)) };
 }
-const sanMats = v => arr(v).filter(m => Array.isArray(m) && typeof m[0] === 'string').slice(0, 10).map(m => [S(m[0], 64), num(m[1], 100) || 1]);
+const sanMats = v => arr(v).filter(m => Array.isArray(m) && typeof m[0] === 'string').slice(0, 10).map(m => [S(m[0], 64), num(m[1], 1000) || 1]);
 function sanRoom(r) {
   if (!r || typeof r !== 'object') return null;
   return { id: ID(r.id) || uid(), name: S(r.name, 100).trim() || 'Raum', l: num(r.l, 1000), w: num(r.w, 1000), h: num(r.h, 100), finish: S(r.finish, 300), notes: S(r.notes, 1000),
@@ -2518,12 +2532,15 @@ function sanOrderExtras(x) {
 function sanTopExtras(o, st) {
   const c = o.catalog && typeof o.catalog === 'object' ? o.catalog : defaultCatalog();
   st.catalog = {
-    services: arr(c.services).filter(s => s && typeof s === 'object').slice(0, 2000).map(s => ({ id: ID(s.id) || uid(), trade: E(s.trade, TRADES, 'Allgemein'), title: S(s.title, 500).trim() || 'Leistung', unit: S(s.unit, 10) || 'Stk', price: num(s.price), basis: E(s.basis, Object.keys(BASIS), 'manual'), mats: sanMats(s.mats) })),
-    materials: arr(c.materials).filter(m => m && typeof m === 'object').slice(0, 2000).map(m => ({ id: ID(m.id) || uid(), trade: E(m.trade, TRADES, 'Allgemein'), name: S(m.name, 200).trim() || 'Material', unit: E(m.unit, MUNITS, 'Stk'), coverage: num(m.coverage, 100000) || 1, pack: num(m.pack, 100000) || 1, waste: num(m.waste, 100) })),
+    services: arr(c.services).filter(s => s && typeof s === 'object').slice(0, 2000).map(s => ({ id: ID(s.id) || uid(), trade: E(s.trade, TRADES, 'Allgemein'), title: S(s.title, 500).trim() || 'Leistung', unit: S(s.unit, 10) || 'Stk', price: num(s.price), basis: E(s.basis, Object.keys(BASIS), 'manual'), mats: sanMats(s.mats), minutes: num(s.minutes, 100000), auto: s.auto === true })),
+    materials: arr(c.materials).filter(m => m && typeof m === 'object').slice(0, 2000).map(m => ({ id: ID(m.id) || uid(), trade: E(m.trade, TRADES, 'Allgemein'), name: S(m.name, 200).trim() || 'Material', unit: E(m.unit, MUNITS, 'Stk'), coverage: num(m.coverage, 100000) || 1, pack: num(m.pack, 100000) || 1, waste: num(m.waste, 100), price: num(m.price, 1e6), supplier: S(m.supplier, 100), artNo: S(m.artNo, 60), priceAt: D(m.priceAt) || '' })),
+    markup: c.markup === undefined ? 15 : num(c.markup, 500),
+    suppliers: arr(c.suppliers).filter(x => x && typeof x === 'object' && ID(x.id)).slice(0, 50).map(x => ({ id: x.id, name: S(x.name, 100).trim() || 'Lieferant', discount: num(x.discount, 90), importedAt: TS(x.importedAt), count: Math.round(num(x.count, 1e7)), format: S(x.format, 20) })),
     templates: arr(c.templates).filter(t => t && typeof t === 'object').slice(0, 200).map(t => ({ id: ID(t.id) || uid(), title: S(t.title, 100) || 'Vorlage', items: arr(t.items).filter(i => typeof i === 'string').slice(0, 300).map(i => S(i)) }))
   };
   st.employees = arr(o.employees).filter(e => e && typeof e === 'object').slice(0, 500).map(e => ({ id: ID(e.id) || uid(), name: S(e.name, 100).trim() || 'Mitarbeiter', active: e.active !== false }));
   const eids = new Set(st.employees.map(e => e.id)), oids = new Set(st.orders.map(x => x.id));
+  st.payroll = sanPayroll(o.payroll, eids);
   st.time = arr(o.time).filter(t => t && typeof t === 'object' && eids.has(t.employeeId) && D(t.date)).slice(0, 200000).map(t => ({ id: ID(t.id) || uid(), orderId: oids.has(t.orderId) ? t.orderId : '', employeeId: t.employeeId, date: D(t.date), start: TIME(t.start), end: TIME(t.end), pause: Math.min(600, Math.round(num(t.pause, 600))), hours: num(t.hours, 24), note: S(t.note, 300) }));
   st.timers = arr(o.timers).filter(t => t && typeof t === 'object' && eids.has(t.employeeId) && oids.has(t.orderId)).map(t => ({ employeeId: t.employeeId, orderId: t.orderId, startedAt: TS(t.startedAt) }));
   st.offerSeq = {}; const os = o.offerSeq && typeof o.offerSeq === 'object' ? o.offerSeq : {};
@@ -2719,13 +2736,13 @@ ACTIONS['offer-catalog'] = async d => {
   const t = orderTotals(o), tr = tradeOf(o), my = state.settings.trades;
   const groups = TRADES.map(g => [g, state.catalog.services.filter(s => s.trade === g)]).filter(([, l]) => l.length);
   const other = groups.filter(([g]) => !tradeMine(g) && g !== tr);
-  const grp = ([g, list]) => html`<details class="cat-group" ${g === tr || g === 'Allgemein' || my.includes(g) ? raw('open') : ''}><summary>${g} <span class="count">${list.length}</span></summary>${list.map(s => html`<label class="check plain cat-line"><input type="checkbox" name="s_${s.id}"><span>${s.title}<span class="small muted"> · ${eur(s.price)}/${s.unit}${s.basis !== 'manual' ? ` · ${fmtN(t[s.basis])} ${BASIS_UNIT[s.basis]} aus Aufmaß` : ''}</span></span></label>`)}</details>`;
+  const grp = ([g, list]) => html`<details class="cat-group" ${g === tr || g === 'Allgemein' || my.includes(g) ? raw('open') : ''}><summary>${g} <span class="count">${list.length}</span></summary>${list.map(s => html`<div class="cat-pick" data-name="${s.title.toLowerCase()}"><label class="check plain cat-line"><input type="checkbox" name="s_${s.id}"><span>${s.title}<span class="small muted"> · ${eur(s.price)}/${s.unit}${s.basis !== 'manual' ? ` · ${fmtN(t[s.basis])} ${BASIS_UNIT[s.basis]} aus Aufmaß` : ''}</span></span></label>${s.basis === 'manual' ? html`<input class="qty" type="number" min="0" step="any" inputmode="decimal" name="q_${s.id}" placeholder="Menge" aria-label="Menge ${s.title}" data-input="cat-qty">` : ''}</div>`)}</details>`;
   const r = await modal({ title: 'Leistungen aus dem Katalog übernehmen', wide: true, submit: 'Ausgewählte übernehmen',
-    body: html`<p class="muted small">${o.rooms.length ? `Mengen aus dem Aufmaß: Wand ${fmtN(t.wall)} m² · Decke ${fmtN(t.ceiling)} m² · Boden ${fmtN(t.floor)} m² · Sockel ${fmtN(t.skirting)} m. Manuelle Positionen starten mit Menge 1.` : 'Noch kein Aufmaß – Mengen können Sie anschließend eintragen.'}</p>
+    body: html`<input type="search" class="cat-search" placeholder="Leistung suchen …" aria-label="Leistung suchen" data-input="cat-search"><p class="muted small">${o.rooms.length ? `Mengen aus dem Aufmaß: Wand ${fmtN(t.wall)} m² · Decke ${fmtN(t.ceiling)} m² · Boden ${fmtN(t.floor)} m² · Sockel ${fmtN(t.skirting)} m. Manuelle Positionen starten mit Menge 1.` : 'Noch kein Aufmaß – Mengen können Sie anschließend eintragen.'}</p>
     ${groups.filter(([g]) => tradeMine(g) || g === tr).map(grp)}${other.length ? html`<details class="cat-group cat-more"><summary>Weitere Gewerke <span class="count">${other.length}</span></summary>${other.map(grp)}</details>` : ''}`,
-    validate: dd => { const ids = Object.keys(dd).filter(k => k.startsWith('s_')).map(k => k.slice(2)); if (!ids.length) throw new Error('Bitte mindestens eine Leistung auswählen.'); return ids; } });
+    validate: dd => { const ids = [...new Set([...Object.keys(dd).filter(k => k.startsWith('s_')).map(k => k.slice(2)), ...Object.keys(dd).filter(k => k.startsWith('q_') && num(dd[k], 1e6) > 0).map(k => k.slice(2))])]; if (!ids.length) throw new Error('Bitte mindestens eine Leistung auswählen.'); return ids.map(id => [id, num(dd['q_' + id], 1e6)]); } });
   if (!r) return;
-  for (const id of r) { const s = state.catalog.services.find(x => x.id === id); if (!s) continue; o.offer.items.push({ id: uid(), title: s.title, unit: s.unit, qty: s.basis === 'manual' ? 1 : t[s.basis], price: s.price, basis: s.basis, mats: s.mats.map(m => [...m]) }); }
+  for (const [id, q] of r) { const s = state.catalog.services.find(x => x.id === id); if (!s) continue; o.offer.items.push({ id: uid(), title: s.title, unit: s.unit, qty: s.basis === 'manual' ? (q || 1) : t[s.basis], price: s.price, basis: s.basis, mats: s.mats.map(m => [...m]) }); }
   persist(); rerender(); toast(`${r.length} Position(en) übernommen.`);
 };
 ACTIONS['offer-free'] = d => { const o = ord(d.order); if (!o || !o.offer) return; const it = { id: uid(), title: '', unit: 'Stk', qty: 1, price: 0, basis: 'manual', mats: [] }; o.offer.items.push(it); persist(); rerender(); const el = document.getElementById(`oi-${it.id}-title`); if (el) el.focus(); };
@@ -2987,10 +3004,11 @@ ROUTES.catalog = arg => {
   <nav class="otabs" aria-label="Bereiche">${CAT_TABS.map(([k, l]) => html`<a href="#/catalog/${k}" class="${k === T ? 'active' : ''}" ${k === T ? raw('aria-current="page"') : ''}>${l}</a>`)}</nav>
   ${T === 'svc' || T === 'mat' ? html`<section class="card"><div class="toolbar"><div class="actions"><label for="ct" class="nomargin">Gewerk</label><select id="ct" data-change="cat-trade"><option value="">${mine.length ? 'Meine Gewerke' : 'Alle Gewerke'}</option>${mine.length ? html`<option value="*" ${ft === '*' ? 'selected' : ''}>Alle Gewerke</option>` : ''}${TRADES.map(t => html`<option ${t === ft ? 'selected' : ''}>${t}</option>`)}</select></div><div class="actions"><span class="muted small">Meine Gewerke: ${mine.join(', ') || 'keine gewählt (alles sichtbar)'}</span><a class="btn small" href="#/settings">Ändern</a></div></div></section>` : ''}
   ${T === 'svc' ? html`<section class="card"><div class="card-head"><h2>Leistungen (${svc.length})</h2><button class="btn primary" data-act="srv-new">${icon('plus')} Leistung</button></div>
-  <div class="table-wrap"><table class="calc"><thead><tr><th>Leistung</th><th>Gewerk</th><th class="num">Preis netto</th><th>Menge aus</th><th>Material</th><th></th></tr></thead><tbody>${svc.map(x => html`<tr><td>${x.title}</td><td class="small">${x.trade}</td><td class="num nowrap">${eur(x.price)} / ${x.unit}</td><td class="small">${BASIS[x.basis]}</td><td class="small">${x.mats.map(([m, f]) => { const mm = matById(m); return mm ? `${mm.name}${f !== 1 ? ' ×' + fmtN(f) : ''}` : ''; }).filter(Boolean).join(', ') || '–'}</td><td class="nowrap"><button class="icon-btn" data-act="srv-edit" data-id="${x.id}" aria-label="Leistung bearbeiten">${icon('edit')}</button><button class="icon-btn" data-act="srv-del" data-id="${x.id}" aria-label="Leistung löschen">${icon('trash')}</button></td></tr>`)}</tbody></table></div></section>` : ''}
+  <div class="table-wrap"><table class="calc"><thead><tr><th>Leistung</th><th>Gewerk</th><th class="num">Preis netto</th><th>Menge aus</th><th>Material</th><th></th></tr></thead><tbody>${svc.map(x => html`<tr><td>${x.title}</td><td class="small">${x.trade}</td><td class="num nowrap">${eur(x.price)} / ${x.unit}${x.auto ? html`<br><span class="badge info" title="Preis wird aus Arbeitszeit und Material berechnet">kalkuliert</span>` : x.minutes ? html`<br><span class="small muted">${fmtN(x.minutes, 0)} min</span>` : ''}</td><td class="small">${BASIS[x.basis]}</td><td class="small">${x.mats.map(([m, f]) => { const mm = matById(m); return mm ? `${mm.name}${f !== 1 ? ' ×' + fmtN(f) : ''}` : ''; }).filter(Boolean).join(', ') || '–'}</td><td class="nowrap"><button class="icon-btn" data-act="srv-edit" data-id="${x.id}" aria-label="Leistung bearbeiten">${icon('edit')}</button><button class="icon-btn" data-act="srv-del" data-id="${x.id}" aria-label="Leistung löschen">${icon('trash')}</button></td></tr>`)}</tbody></table></div></section>` : ''}
   ${T === 'mat' ? html`<section class="card"><div class="card-head"><h2>Material (${mats.length})</h2><button class="btn primary" data-act="cmat-new">${icon('plus')} Material</button></div>
-  <div class="table-wrap"><table class="calc"><thead><tr><th>Material</th><th>Gewerk</th><th class="num">Ergiebigkeit</th><th class="num">Gebinde</th><th class="num">Verschnitt</th><th></th></tr></thead><tbody>${mats.map(m => html`<tr><td>${m.name}</td><td class="small">${m.trade}</td><td class="num nowrap">${fmtN(m.coverage, 3)} je ${m.unit}</td><td class="num nowrap">${fmtN(m.pack)} ${m.unit}</td><td class="num">${fmtN(m.waste, 1)} %</td><td class="nowrap"><button class="icon-btn" data-act="cmat-edit" data-id="${m.id}" aria-label="Material bearbeiten">${icon('edit')}</button><button class="icon-btn" data-act="cmat-del" data-id="${m.id}" aria-label="Material löschen">${icon('trash')}</button></td></tr>`)}</tbody></table></div>
+  <div class="table-wrap"><table class="calc"><thead><tr><th>Material</th><th>Gewerk</th><th class="num">EK netto</th><th class="num">Ergiebigkeit</th><th class="num">Gebinde</th><th class="num">Verschnitt</th><th></th></tr></thead><tbody>${mats.map(m => html`<tr><td>${m.name}${m.supplier ? html`<br><span class="small muted">${m.supplier}${m.artNo ? ' · ' + m.artNo : ''}</span>` : ''}</td><td class="small">${m.trade}</td><td class="num nowrap">${m.price ? eur(m.price) + ' / ' + m.unit : html`<span class="muted">–</span>`}</td><td class="num nowrap">${fmtN(m.coverage, 3)} je ${m.unit}</td><td class="num nowrap">${fmtN(m.pack)} ${m.unit}</td><td class="num">${fmtN(m.waste, 1)} %</td><td class="nowrap"><button class="icon-btn" data-act="cmat-edit" data-id="${m.id}" aria-label="Material bearbeiten">${icon('edit')}</button><button class="icon-btn" data-act="cmat-del" data-id="${m.id}" aria-label="Material löschen">${icon('trash')}</button></td></tr>`)}</tbody></table></div>
   <p class="hint">Ergiebigkeit = Fläche (bzw. Menge), die eine Einheit pro Arbeitsgang abdeckt. Beispiel: Farbe 7 m² je Liter; Fliesenkleber 0,25 m² je kg (= 4 kg/m²).</p></section>` : ''}
+  ${T === 'sup' ? supplierTab() : ''}
   ${T === 'team' ? html`<div class="grid2"><section class="card"><div class="card-head"><h2>Mitarbeiter</h2><button class="btn primary" data-act="emp-new">${icon('plus')} Mitarbeiter</button></div>
   ${state.employees.length ? html`<div class="list">${state.employees.map(e => html`<div class="item"><div class="item-main"><strong>${e.name}</strong><span class="small muted">${e.active ? 'aktiv' : 'inaktiv'} · ${fmtH(state.time.filter(t => t.employeeId === e.id).reduce((a, t) => a + t.hours, 0))} erfasst</span></div><div class="item-meta"><button class="icon-btn" data-act="emp-edit" data-id="${e.id}" aria-label="Mitarbeiter bearbeiten">${icon('edit')}</button><button class="icon-btn" data-act="emp-del" data-id="${e.id}" aria-label="Mitarbeiter löschen">${icon('trash')}</button></div></div>`)}</div>` : html`<p class="muted">Noch keine Mitarbeiter. Ohne Eintrag wird bei der Zeiterfassung automatisch „${s.owner || 'Ich'}“ angelegt.</p>`}</section>
   <section class="card"><h2>Eigene Checklisten-Vorlagen</h2>${state.catalog.templates.length ? html`<div class="list">${state.catalog.templates.map(t => html`<div class="item"><div class="item-main"><strong>${t.title}</strong><span class="small muted">${t.items.length} Punkte</span></div><button class="icon-btn" data-act="tpl-del" data-id="${t.id}" aria-label="Vorlage löschen">${icon('trash')}</button></div>`)}</div>` : html`<p class="muted">Speichern Sie eine angepasste Checkliste im Auftrag mit „Als Vorlage speichern“.</p>`}
@@ -3023,37 +3041,45 @@ FORMS['offer-settings'] = d => {
   Object.assign(state.settings, { vatRate: [0, 7, 19].includes(Number(d.vatRate)) ? Number(d.vatRate) : 19, smallBusiness: !!d.smallBusiness, offerValidDays: [14, 30, 60, 90].includes(Number(d.offerValidDays)) ? Number(d.offerValidDays) : 30, followUpDays: [0, 7, 10, 14, 21].includes(Number(d.followUpDays)) ? Number(d.followUpDays) : 10, warrantyYears: [2, 4, 5].includes(Number(d.warrantyYears)) ? Number(d.warrantyYears) : 5, vobRule: !!d.vobRule, taxId: S(d.taxId, 60).trim(), bank: S(d.bank, 300).trim(), offerIntro: S(d.offerIntro, 2000), offerOutro: S(d.offerOutro, 2000) }, sanInvoiceSettings({ ...d, paymentDays: Number(d.paymentDays), hourlyRate: num(d.hourlyRate), dunningFee: num(d.dunningFee) }));
   if (state.settings.iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/.test(state.settings.iban)) toast('Hinweis: Die IBAN sieht ungewöhnlich aus – bitte prüfen.', 'info');
   if (state.settings.vatId && !isVatId(state.settings.vatId)) toast('Hinweis: Die USt-IdNr. sieht ungewöhnlich aus (Format DE123456789).', 'info');
-  audit('Angebotseinstellungen geändert'); persist(); rerender(); toast('Einstellungen gespeichert.');
+  const nAuto = recalcAuto(); audit('Angebotseinstellungen geändert'); persist(); rerender(); toast('Einstellungen gespeichert.' + (nAuto ? ` ${nAuto} kalkulierte Leistungspreis(e) angepasst.` : ''));
 };
 async function serviceForm(x) {
-  const isNew = !x, b = x || { title: '', trade: TRADES.includes(ui.catTrade) ? ui.catTrade : (myTrades()[0] || 'Allgemein'), unit: 'm²', price: 0, basis: 'manual', mats: [] };
-  const matOpts = sel => html`<option value="">– kein Material –</option>${TRADES.map(g => { const l = state.catalog.materials.filter(m => m.trade === g); return l.length ? html`<optgroup label="${g}">${l.map(m => html`<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${m.name}</option>`)}</optgroup>` : ''; })}`;
+  const isNew = !x, b = x || { title: '', trade: TRADES.includes(ui.catTrade) ? ui.catTrade : (myTrades()[0] || 'Allgemein'), unit: 'm²', price: 0, basis: 'manual', mats: [], minutes: 0, auto: false };
+  const matOpts = sel => html`<option value="">– kein Material –</option>${TRADES.map(g => { const l = state.catalog.materials.filter(m => m.trade === g); return l.length ? html`<optgroup label="${g}">${l.map(m => html`<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${m.name}${m.price ? ` (${eur(m.price)}/${m.unit})` : ''}</option>`)}</optgroup>` : ''; })}`;
   const r = await modal({ title: isNew ? 'Neue Leistung' : 'Leistung bearbeiten', wide: true, submit: 'Speichern',
     body: html`<div class="fields"><div class="full"><label for="sv-t">Bezeichnung (erscheint im Angebot) *</label><textarea id="sv-t" name="title" required maxlength="500">${b.title}</textarea></div>
     <div><label for="sv-g">Gewerk</label><select id="sv-g" name="trade">${TRADES.map(t => html`<option ${t === b.trade ? 'selected' : ''}>${t}</option>`)}</select></div><div><label for="sv-b">Menge automatisch aus Aufmaß</label><select id="sv-b" name="basis">${Object.entries(BASIS).map(([k, l]) => html`<option value="${k}" ${k === b.basis ? 'selected' : ''}>${l}</option>`)}</select></div>
     <div><label for="sv-u">Einheit</label><input id="sv-u" name="unit" required maxlength="10" value="${b.unit}" list="units"><datalist id="units">${['m²', 'm', 'Stk', 'Std', 'Psch', 'm³', 'kg', 'l'].map(u => html`<option value="${u}">`)}</datalist></div><div><label for="sv-p">Einheitspreis netto (€)</label><input id="sv-p" name="price" type="number" min="0" step="0.01" required value="${b.price}" inputmode="decimal"></div>
-    ${[0, 1, 2].map(i => html`<div><label for="sv-m${i}">Material ${i + 1}</label><select id="sv-m${i}" name="m${i}">${matOpts(b.mats[i] ? b.mats[i][0] : '')}</select></div><div><label for="sv-f${i}">Arbeitsgänge / Lagen</label><input id="sv-f${i}" name="f${i}" type="number" min="1" step="1" value="${b.mats[i] ? b.mats[i][1] : 1}"></div>`)}</div>`,
+    <div><label for="sv-min">Arbeitszeit je Einheit (Minuten)</label><input id="sv-min" name="minutes" type="number" min="0" step="any" inputmode="decimal" value="${b.minutes || ''}" data-input="svc-calc"></div><div class="check-cell"><label class="check plain"><input type="checkbox" name="auto" ${b.auto ? 'checked' : ''}> Preis automatisch berechnen (Arbeitszeit × Stundensatz + Material mit Aufschlag)</label></div>
+    ${[0, 1, 2, 3, 4].map(i => html`<div><label for="sv-m${i}">Material ${i + 1}</label><select id="sv-m${i}" name="m${i}" data-change="svc-calc">${matOpts(b.mats[i] ? b.mats[i][0] : '')}</select></div><div><label for="sv-f${i}">Menge bzw. Lagen je Einheit</label><input id="sv-f${i}" name="f${i}" type="number" min="0.001" step="any" value="${b.mats[i] ? b.mats[i][1] : 1}" data-input="svc-calc"></div>`)}</div>
+    <p class="hint">Beispiel „Brett montieren inkl. Befestigung“: Material 1 = Brett (Menge 1), Material 2 = Schrauben (Menge 6), Arbeitszeit 25 Minuten. Bei Flächen-Material (z. B. Farbe) zählt die Ergiebigkeit, die Menge ist dann die Anzahl der Anstriche.</p>
+    <div id="sv-calc"></div>`,
     validate: d => { if (!d.title.trim()) throw new Error('Bitte eine Bezeichnung eingeben.'); return d; } });
   if (!r) return;
-  const data = { title: S(r.title, 500).trim(), trade: E(r.trade, TRADES, 'Allgemein'), unit: S(r.unit, 10).trim() || 'Stk', price: num(r.price), basis: E(r.basis, Object.keys(BASIS), 'manual'), mats: [0, 1, 2].filter(i => r['m' + i] && matById(r['m' + i])).map(i => [r['m' + i], num(r['f' + i], 100) || 1]) };
+  const data = { title: S(r.title, 500).trim(), trade: E(r.trade, TRADES, 'Allgemein'), unit: S(r.unit, 10).trim() || 'Stk', price: num(r.price), basis: E(r.basis, Object.keys(BASIS), 'manual'), mats: [0, 1, 2, 3, 4].filter(i => r['m' + i] && matById(r['m' + i])).map(i => [r['m' + i], num(r['f' + i], 1000) || 1]), minutes: num(r.minutes, 100000), auto: !!r.auto };
+  if (data.auto) data.price = serviceCalc(data).total;
   if (isNew) state.catalog.services.push({ id: uid(), ...data }); else Object.assign(x, data);
   persist(); rerender(); toast('Leistung gespeichert.');
 }
 ACTIONS['srv-new'] = () => serviceForm(null);
 ACTIONS['srv-edit'] = d => { const x = state.catalog.services.find(s => s.id === d.id); if (x) return serviceForm(x); };
 ACTIONS['srv-del'] = async d => { const x = state.catalog.services.find(s => s.id === d.id); if (!x) return; if (!await confirmDlg({ title: 'Leistung löschen?', message: `„${x.title}“ wird aus dem Katalog entfernt. Bestehende Angebote bleiben unverändert.`, confirm: 'Löschen' })) return; state.catalog.services = state.catalog.services.filter(s => s !== x); persist(); rerender(); };
-async function materialForm(m) {
-  const isNew = !m, b = m || { name: '', trade: TRADES.includes(ui.catTrade) ? ui.catTrade : (myTrades()[0] || 'Allgemein'), unit: 'l', coverage: 1, pack: 1, waste: 5 };
+async function materialForm(m, preset) {
+  const isNew = !m, b = m || { name: '', trade: TRADES.includes(ui.catTrade) ? ui.catTrade : (myTrades()[0] || 'Allgemein'), unit: 'l', coverage: 1, pack: 1, waste: 5, price: 0, supplier: '', artNo: '', ...(preset || {}) };
   const r = await modal({ title: isNew ? 'Neues Material' : 'Material bearbeiten', submit: 'Speichern',
     body: html`<div class="fields"><div class="full"><label for="mt-n">Bezeichnung *</label><input id="mt-n" name="name" required maxlength="200" value="${b.name}"></div>
     <div><label for="mt-g">Gewerk</label><select id="mt-g" name="trade">${TRADES.map(t => html`<option ${t === b.trade ? 'selected' : ''}>${t}</option>`)}</select></div><div><label for="mt-u">Einheit</label><select id="mt-u" name="unit">${MUNITS.map(u => html`<option ${u === b.unit ? 'selected' : ''}>${u}</option>`)}</select></div>
     <div><label for="mt-c">Ergiebigkeit (m² bzw. Menge je Einheit)</label><input id="mt-c" name="coverage" type="number" min="0.0001" step="any" required value="${b.coverage}"></div><div><label for="mt-p">Gebindegröße</label><input id="mt-p" name="pack" type="number" min="0.01" step="any" required value="${b.pack}"></div>
-    <div><label for="mt-w">Verschnitt / Reserve (%)</label><input id="mt-w" name="waste" type="number" min="0" max="100" step="0.5" value="${b.waste}"></div></div>`,
+    <div><label for="mt-w">Verschnitt / Reserve (%)</label><input id="mt-w" name="waste" type="number" min="0" max="100" step="0.5" value="${b.waste}"></div>
+    <div><label for="mt-pr">Einkaufspreis netto je Einheit (€)</label><input id="mt-pr" name="price" type="number" min="0" step="any" inputmode="decimal" value="${b.price || ''}"></div><div><label for="mt-s">Lieferant</label><input id="mt-s" name="supplier" maxlength="100" value="${b.supplier || ''}" list="sup-names"><datalist id="sup-names">${(state.catalog.suppliers || []).map(x => html`<option value="${x.name}">`)}</datalist></div>
+    <div><label for="mt-a">Artikelnummer beim Lieferanten</label><input id="mt-a" name="artNo" maxlength="60" value="${b.artNo || ''}"></div></div>
+    <p class="hint">Mit Lieferant und Artikelnummer wird der Preis beim nächsten Einlesen der Preisliste automatisch aktualisiert.</p>`,
     validate: d => { if (!num(d.coverage, 100000)) throw new Error('Bitte eine Ergiebigkeit größer 0 eingeben.'); if (!num(d.pack, 100000)) throw new Error('Bitte eine Gebindegröße größer 0 eingeben.'); return d; } });
-  if (!r) return;
-  const data = { name: S(r.name, 200).trim(), trade: E(r.trade, TRADES, 'Allgemein'), unit: E(r.unit, MUNITS, 'Stk'), coverage: num(r.coverage, 100000), pack: num(r.pack, 100000), waste: num(r.waste, 100) };
+  if (!r) return false;
+  const data = { name: S(r.name, 200).trim(), trade: E(r.trade, TRADES, 'Allgemein'), unit: E(r.unit, MUNITS, 'Stk'), coverage: num(r.coverage, 100000), pack: num(r.pack, 100000), waste: num(r.waste, 100), price: num(r.price, 1e6), supplier: S(r.supplier, 100).trim(), artNo: S(r.artNo, 60).trim() };
+  if (isNew || !m.price || m.price !== data.price) data.priceAt = todayISO();
   if (isNew) state.catalog.materials.push({ id: uid(), ...data }); else Object.assign(m, data);
-  persist(); rerender(); toast('Material gespeichert.');
+  const n = recalcAuto(); persist(); rerender(); toast('Material gespeichert.' + (n ? ` ${n} Leistungspreis(e) neu berechnet.` : '')); return true;
 }
 ACTIONS['cmat-new'] = () => materialForm(null);
 ACTIONS['cmat-edit'] = d => { const m = matById(d.id); if (m) return materialForm(m); };
@@ -3266,6 +3292,7 @@ const ROLES = { chef: 'Chef', buero: 'Büro', mitarbeiter: 'Mitarbeiter' };
 const ROLE_INFO = { chef: 'alles inkl. Team verwalten', buero: 'alle Aufträge, Kunden, Angebote und Zeiten', mitarbeiter: 'nur zugewiesene Aufträge und eigene Zeiten' };
 let cloud = null, cdkKey = null, cloudStatus = 'idle', cloudMsg = '', syncing = false, syncAgain = false, syncTimer = null, cloudQuiet = false, fullAt = 0, membersAt = 0;
 
+const APP_ID = 'handwerkerpilot';
 const cloudOn = () => !!(cloud && cloud.cid && cdkKey);
 // Team-Abgleich: ist er aus, bleiben die Betriebsdaten nur auf diesem Gerät (Konto dient Anmeldung und Lizenz)
 const syncOn = () => cloudOn() && cloud.sync !== false;
@@ -3413,7 +3440,7 @@ async function extract() {
   const out = new Map(), me = cloud.uid, office = isOffice();
   const put = (r, kind, oid, owner, data) => out.set(r, { kind, oid, owner, data });
   if (office) {
-    put(await rid(':settings'), 'settings', null, null, { settings: pick(state.settings, Object.keys(state.settings).filter(k => !DEVICE_SETTINGS.includes(k))), employees: state.employees, seq: state.seq, offerSeq: state.offerSeq, invoiceSeq: state.invoiceSeq });
+    put(await rid(':settings'), 'settings', null, null, { settings: pick(state.settings, Object.keys(state.settings).filter(k => !DEVICE_SETTINGS.includes(k))), employees: state.employees, payroll: state.payroll, seq: state.seq, offerSeq: state.offerSeq, invoiceSeq: state.invoiceSeq });
     put(await rid(':catalog'), 'catalog', null, null, state.catalog);
     for (const c of state.customers) put(await rid(c.id), 'customer', null, null, c);
   }
@@ -3436,9 +3463,9 @@ function applyPut(kind, d) {
   if (!d || typeof d !== 'object') return false;
   switch (kind) {
     case 'settings': {
-      const st = sanitizeState({ settings: d.settings || {}, employees: d.employees });
+      const st = sanitizeState({ settings: d.settings || {}, employees: d.employees, payroll: d.payroll });
       const keep = pick(state.settings, DEVICE_SETTINGS);
-      state.settings = { ...st.settings, ...keep }; state.employees = st.employees;
+      state.settings = { ...st.settings, ...keep }; state.employees = st.employees; if (d.payroll) state.payroll = st.payroll;
       for (const [k, v] of Object.entries(d.seq || {})) if (/^\d{4}$/.test(k) && Number.isInteger(v) && v >= 0) state.seq[k] = Math.max(Number(state.seq[k]) || 0, v);
       for (const [k, v] of Object.entries(d.offerSeq || {})) if (/^\d{4}$/.test(k) && Number.isInteger(v) && v >= 0) state.offerSeq[k] = Math.max(Number(state.offerSeq[k]) || 0, v);
       for (const [k, v] of Object.entries(d.invoiceSeq || {})) if (/^\d{4}$/.test(k) && Number.isInteger(v) && v >= 0) state.invoiceSeq[k] = Math.max(Number(state.invoiceSeq[k]) || 0, v);
@@ -3759,8 +3786,8 @@ async function signUpOrIn(email, pw) {
 async function useCdk(raw) { cloud.cdk = b64(raw); cdkKey = await importAes(raw); }
 async function cloudLogin(email, pw) {
   const s = await signIn(email, pw);
-  const ms = await api(`memberships?user_id=eq.${cloud.uid}&active=eq.true&select=company_id,role,wrapped_key,name_enc,companies(name,sync)&order=created_at`);
-  if (!ms.length) throw new Error('Dieses Konto gehört (noch) zu keinem aktiven Betrieb. Mitarbeiter verwenden bitte den Einladungslink.');
+  const ms = await api(`memberships?user_id=eq.${cloud.uid}&active=eq.true&select=company_id,role,wrapped_key,name_enc,companies(name,sync,app)&order=created_at`).then(l => l.filter(x => !x.companies || (x.companies.app || 'handwerkerpilot') === APP_ID));
+  if (!ms.length) throw new Error(`Dieses Konto hat (noch) keinen Betrieb in ${APP.name}. Legen Sie einen an oder nutzen Sie als Mitarbeiter den Einladungslink.`);
   const m = ms.find(x => x.role === 'chef') || ms[0];
   let raw; try { raw = await openC(s.uk, m.wrapped_key, 'hp-cdk'); } catch { throw new Error('Der Betriebsschlüssel konnte nicht entschlüsselt werden.'); }
   await useCdk(raw);
@@ -5677,6 +5704,410 @@ ACTIONS['sync-off'] = async () => {
 };
 // Geräte ohne Konto (Testmodus oder ältere Einrichtung): Hinweis auf dem Dashboard
 const accountBanner = () => cloudOn() ? '' : html`<div class="alert warn"><p><strong>Konto anlegen:</strong> Dieses Gerät ist noch mit keinem Konto verbunden${testMode() ? ' (Testmodus)' : ''}. Legen Sie Ihr Konto an – Ihre Daten bleiben dabei auf diesem Gerät.</p><div class="row-actions"><button class="btn primary" data-act="cloud-create">Konto anlegen</button><button class="btn ghost" data-act="cloud-switch">Mit bestehendem Konto anmelden …</button></div></div>`;
+
+// ---- 22_supplier.js ----
+// ===================== Lieferanten-Kataloge, Materialpreise, Leistungs-Kalkulation =====================
+// Lieferanten-Kataloge (DATANORM 4/5, CSV, Excel) liegen nur auf diesem Gerät (verschlüsselt, Schlüssel „sup:<id>“) –
+// sie können sehr groß sein. Übernommene Artikel landen als Material im Katalog und werden normal abgeglichen.
+
+// ---------- Kalkulation ----------
+const matUnitCost = (m, f) => (m && m.coverage ? f / m.coverage * (1 + (m.waste || 0) / 100) * (m.price || 0) : 0);
+function serviceCalc(s) {
+  const rate = state.settings.hourlyRate || 0, markup = state.catalog.markup ?? 15;
+  const labor = (s.minutes || 0) / 60 * rate;
+  const lines = s.mats.map(([id, f]) => { const m = matById(id); return m ? { m, f, qty: f / m.coverage * (1 + (m.waste || 0) / 100), cost: matUnitCost(m, f) } : null; }).filter(Boolean);
+  const matCost = lines.reduce((a, l) => a + l.cost, 0), matSale = matCost * (1 + markup / 100);
+  return { labor, matCost, matSale, markup, rate, lines, total: Math.round((labor + matSale) * 100) / 100, missing: lines.filter(l => !l.m.price).map(l => l.m.name) };
+}
+function recalcAuto() {
+  let n = 0;
+  for (const s of state.catalog.services) if (s.auto) { const p = serviceCalc(s).total; if (Math.abs(p - s.price) >= 0.005) { s.price = p; n++; } }
+  return n;
+}
+
+// ---------- Text-Kodierung (DATANORM 4 ist oft DOS-Codepage 850) ----------
+const CP850 = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´­±‗¾¶§÷¸°¨·¹³²■ ';
+function decodeText(buf) {
+  const b = new Uint8Array(buf);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b).replace(/^﻿/, ''); } catch { /* weiter */ }
+  let dos = 0, win = 0; for (const x of b) { if (x === 0x81 || x === 0x84 || x === 0x94 || x === 0xE1 || x === 0x8E || x === 0x99 || x === 0x9A) dos++; else if (x === 0xFC || x === 0xE4 || x === 0xF6 || x === 0xDF || x === 0xC4 || x === 0xD6 || x === 0xDC) win++; }
+  if (dos > win) { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)).replace(/[\x80-\xff]/g, c => CP850[c.charCodeAt(0) - 128]); return s; }
+  return new TextDecoder('windows-1252').decode(b);
+}
+
+// ---------- Einheiten der Lieferanten → App-Einheiten ----------
+const UNIT_MAP = { ST: 'Stk', STK: 'Stk', STCK: 'Stk', 'STÜCK': 'Stk', STUECK: 'Stk', PCE: 'Stk', C62: 'Stk', M: 'm', MTR: 'm', LFM: 'm', LM: 'm', M2: 'm²', 'M²': 'm²', QM: 'm²', MTK: 'm²', KG: 'kg', KGM: 'kg', L: 'l', LTR: 'l', LI: 'l', T: 't', TNE: 't', ROL: 'Rolle', RO: 'Rolle', ROLLE: 'Rolle', SA: 'Sack', SAC: 'Sack', SACK: 'Sack', PAK: 'Pak', PAKET: 'Pak', PCK: 'Pak', PA: 'Pak', KAR: 'Karton', KRT: 'Karton', KT: 'Karton', EI: 'Eimer', EIMER: 'Eimer', DS: 'Dose', DOSE: 'Dose', PAA: 'Paar', PR: 'Paar', SAT: 'Satz', SATZ: 'Satz', M3: 'm³', CBM: 'm³' };
+const mapUnit = u => UNIT_MAP[String(u || '').trim().toUpperCase().replace(/\.$/, '')] || (MUNITS.includes(String(u || '').trim()) ? String(u).trim() : 'Stk');
+
+// ---------- DATANORM 4 / 5 ----------
+// A-Satz: A;Kz;ArtNr;Textkz;Kurztext1;Kurztext2;Preiskz;Preiseinheit;Mengeneinheit;Preis(Cent);Rabattgruppe;Warengruppe;…
+// P-Satz: P;A;[ArtNr;Preiskz;Preis(Cent);Rabattkz;Rabatt1;Rabatt2;Rabatt3]×bis zu 3
+function parseDatanorm(text) {
+  const items = new Map(); let head = '', lines = 0;
+  const PE = { 0: 1, 1: 10, 2: 100, 3: 1000 };
+  const cents = v => { const s = String(v || '').trim(); if (!/^\d+([.,]\d+)?$/.test(s)) return null; return /[.,]/.test(s) ? Number(s.replace(',', '.')) : Number(s) / 100; };
+  for (const raw of text.split(/\r?\n/)) {
+    const f = raw.split(';'); if (f.length < 3) continue; lines++;
+    const t = f[0].trim().toUpperCase();
+    if (t === 'V' && !head) head = f.slice(2, 6).map(x => x.trim()).filter(x => x && !/^\d+$/.test(x)).join(' ');
+    else if (t === 'A' && f[2]) {
+      const art = f[2].trim(), name = [f[4], f[5]].map(x => (x || '').trim()).filter(Boolean).join(' '), pe = PE[(f[7] || '').trim()] || 1, p = cents(f[9]);
+      items.set(art, [art, S(name, 200) || art, mapUnit(f[8]), p === null ? 0 : Math.round(p / pe * 10000) / 10000, (f[6] || '').trim() === '2' ? 1 : 0, S((f[11] || f[10] || '').trim(), 20), pe]);
+    } else if (t === 'P') {
+      for (let i = 2; i + 2 < f.length; i += 7) {
+        const art = (f[i] || '').trim(), it = items.get(art), p = cents(f[i + 2]); if (!art || !it || p === null) continue;
+        it[3] = Math.round(p / (it[6] || 1) * 10000) / 10000; it[4] = (f[i + 1] || '').trim() === '2' ? 1 : 0;
+      }
+    }
+  }
+  return { head, items: [...items.values()].map(x => x.slice(0, 6)), lines };
+}
+const isDatanorm = text => { const l = text.split(/\r?\n/, 50).filter(x => x.trim()); return l.length > 0 && l.filter(x => /^[VATBPRWGSZDCJKEQ];/.test(x)).length >= Math.min(3, l.length) && l.some(x => /^A;/.test(x)); };
+
+// ---------- CSV ----------
+function parseCsvRows(text) {
+  const first = text.split('\n')[0], sep = [';', '\t', ','].map(c => [c, first.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const out = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true; else if (c === sep) { row.push(cur); cur = ''; } else if (c === '\n') { row.push(cur.replace(/\r$/, '')); out.push(row); row = []; cur = ''; } else cur += c; }
+  if (cur || row.length) { row.push(cur.replace(/\r$/, '')); out.push(row); }
+  return out.filter(r => r.some(x => String(x).trim()));
+}
+
+// ---------- Excel (.xlsx) ohne Bibliothek: ZIP + XML ----------
+async function inflateRaw(bytes) { const ds = new DecompressionStream('deflate-raw'); return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer()); }
+async function unzipFiles(buf, want) {
+  const b = new Uint8Array(buf), v = new DataView(buf), out = {};
+  let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('Keine gültige Excel-Datei.');
+  let p = v.getUint32(e + 16, true); const n = v.getUint16(e + 10, true), dec = new TextDecoder();
+  for (let i = 0; i < n; i++) {
+    if (v.getUint32(p, true) !== 0x02014b50) break;
+    const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+    const name = dec.decode(b.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    if (!want(name)) continue;
+    const ds = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), data = b.subarray(ds, ds + csize);
+    out[name] = dec.decode(method === 8 ? await inflateRaw(data) : data);
+  }
+  return out;
+}
+async function parseXlsx(buf) {
+  const f = await unzipFiles(buf, n => n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(n));
+  const sheet = Object.keys(f).filter(k => k.startsWith('xl/worksheets/')).sort()[0]; if (!sheet) throw new Error('Keine Tabelle in der Excel-Datei gefunden.');
+  const dp = new DOMParser(), ss = f['xl/sharedStrings.xml'] ? [...dp.parseFromString(f['xl/sharedStrings.xml'], 'application/xml').getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+  const col = r => { let n = 0; for (const ch of r.replace(/\d+/g, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  return [...dp.parseFromString(f[sheet], 'application/xml').getElementsByTagName('row')].map(row => {
+    const r = []; for (const c of row.getElementsByTagName('c')) { const t = c.getAttribute('t'), vv = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('is')[0];
+      r[col(c.getAttribute('r') || 'A1')] = t === 's' ? ss[Number(vv && vv.textContent)] || '' : t === 'inlineStr' ? (is ? is.textContent : '') : (vv ? vv.textContent : ''); }
+    return Array.from(r, x => x ?? '');
+  }).filter(r => r.some(x => String(x).trim()));
+}
+const decNum = v => { let s = String(v ?? '').trim().replace(/[€\s]/g, ''); if (/,\d{1,4}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); const n = Number(s); return Number.isFinite(n) && n >= 0 ? n : 0; };
+
+// ---------- Lieferanten-Speicher ----------
+let supCache = new Map(); // id -> items
+async function supLoad(id) { if (supCache.has(id)) return supCache.get(id); const v = await idbGet('sup:' + id); const items = v ? JSON.parse(new TextDecoder().decode(await unseal(v))).items : []; supCache.set(id, items); return items; }
+async function supSave(id, items) { await idbPut('sup:' + id, await seal(new TextEncoder().encode(JSON.stringify({ items })))); supCache.set(id, items); }
+const supplierList = () => state.catalog.suppliers || [];
+const supNet = (sup, it) => Math.round(it[3] * (it[4] ? 1 : 1 - (sup.discount || 0) / 100) * 10000) / 10000;
+
+// ---------- Reiter „Lieferanten“ im Katalog ----------
+CAT_TABS.splice(2, 0, ['sup', 'Lieferanten']);
+function supplierTab() {
+  const sups = supplierList(), mk = state.catalog.markup ?? 15;
+  return html`<section class="card"><div class="card-head"><h2>Lieferanten-Kataloge</h2><button class="btn primary" data-act="sup-import">${icon('download')} Katalog einlesen</button></div>
+    <p class="muted small">Preislisten Ihrer Lieferanten im Format <strong>DATANORM</strong> (4 oder 5 – bekommen Sie beim Großhändler auf Anfrage), <strong>Excel</strong> (.xlsx) oder <strong>CSV</strong>. Die Kataloge bleiben verschlüsselt auf diesem Gerät. Artikel, die Sie brauchen, übernehmen Sie mit einem Klick in Ihr Material – mit Einkaufspreis.</p>
+    ${sups.length ? html`<div class="table-wrap"><table class="calc"><thead><tr><th>Lieferant</th><th class="num">Artikel</th><th>Eingelesen</th><th class="num">Ihr Rabatt</th><th class="num">im Material</th><th></th></tr></thead><tbody>
+      ${sups.map(s => html`<tr><td><strong>${s.name}</strong><br><span class="small muted">${s.format}</span></td><td class="num">${s.count.toLocaleString('de-DE')}</td><td class="small">${fmtD(s.importedAt.slice(0, 10))}</td>
+        <td class="num"><input class="qty" type="number" min="0" max="90" step="0.5" value="${s.discount}" data-change="sup-discount" data-id="${s.id}" aria-label="Rabatt ${s.name}"> %</td>
+        <td class="num">${state.catalog.materials.filter(m => m.supplier === s.name).length}</td>
+        <td class="nowrap"><button class="btn small" data-act="sup-import" data-id="${s.id}" title="Neue Preisliste dieses Lieferanten einlesen – Preise im Material werden aktualisiert">Preise aktualisieren</button><button class="icon-btn" data-act="sup-del" data-id="${s.id}" aria-label="${s.name} entfernen">${icon('trash')}</button></td></tr>`)}</tbody></table></div>
+      <p class="hint">„Ihr Rabatt“ gilt für Listenpreise (Bruttopreise). Nettopreise aus DATANORM werden unverändert übernommen.</p>` : ''}
+    <input type="file" id="sup-file" hidden data-change="sup-file"></section>
+  ${sups.length ? html`<section class="card"><h2>Artikel suchen</h2><div class="inline-form"><input type="search" id="sup-q" placeholder="Artikelnummer oder Bezeichnung, z. B. „Dachlatte 30/50“" value="${ui.supQ || ''}" data-input="sup-q" aria-label="Lieferanten-Artikel suchen"><select data-change="sup-filter" aria-label="Lieferant"><option value="">Alle Lieferanten</option>${sups.map(s => html`<option value="${s.id}" ${ui.supF === s.id ? 'selected' : ''}>${s.name}</option>`)}</select></div>
+    <div id="sup-res">${raw(ui.supRes || '<p class="muted small">Mindestens 2 Zeichen eingeben.</p>')}</div></section>` : ''}
+  <section class="card"><h2>Kalkulation</h2><div class="fields"><div><label for="mk">Materialaufschlag auf den Einkaufspreis (%)</label><input id="mk" type="number" min="0" max="500" step="1" value="${mk}" data-change="cat-markup"></div>
+    <div><label>Stundensatz (Lohn)</label><p class="kvbox"><strong>${eur(state.settings.hourlyRate)}</strong> / Std · <a href="#/catalog/setup">ändern</a></p></div></div>
+    <p class="hint">Leistungen mit „Preis automatisch berechnen“ ergeben sich aus Arbeitszeit × Stundensatz + Material-Einkauf × (1 + Aufschlag). Ändern sich Einkaufspreise, Aufschlag oder Stundensatz, werden diese Preise sofort angepasst.</p></section>`;
+}
+CHANGES['cat-markup'] = el => { state.catalog.markup = Math.min(500, num(el.value, 500)); const n = recalcAuto(); persist(); rerender(); if (n) toast(`${n} Leistungspreis(e) neu berechnet.`); };
+CHANGES['sup-discount'] = el => { const s = supplierList().find(x => x.id === el.dataset.id); if (!s) return; s.discount = Math.min(90, num(el.value, 90)); persist(); ui.supRes = ''; rerender(); };
+CHANGES['sup-filter'] = el => { ui.supF = el.value; supSearch(); };
+INPUTS['sup-q'] = el => { ui.supQ = el.value; clearTimeout(ui.supT); ui.supT = setTimeout(supSearch, 200); };
+async function supSearch() {
+  const q = (ui.supQ || '').trim().toLowerCase(), box = $('#sup-res'); if (!box) return;
+  if (q.length < 2) { ui.supRes = ''; box.innerHTML = '<p class="muted small">Mindestens 2 Zeichen eingeben.</p>'; return; }
+  const words = q.split(/\s+/), res = [];
+  for (const s of supplierList().filter(x => !ui.supF || x.id === ui.supF)) {
+    for (const it of await supLoad(s.id)) { const hay = (it[0] + ' ' + it[1]).toLowerCase(); if (words.every(w => hay.includes(w))) { res.push([s, it]); if (res.length >= 60) break; } }
+    if (res.length >= 60) break;
+  }
+  const have = new Set(state.catalog.materials.map(m => m.supplier + '|' + m.artNo));
+  const tpl = res.length ? html`<div class="table-wrap"><table class="calc"><thead><tr><th>Art.-Nr.</th><th>Bezeichnung</th><th>Lieferant</th><th class="num">Listenpreis</th><th class="num">Ihr EK</th><th></th></tr></thead><tbody>${res.map(([s, it]) => html`<tr><td class="small">${it[0]}</td><td>${it[1]}</td><td class="small">${s.name}</td><td class="num nowrap">${eur(it[3])} / ${it[2]}</td><td class="num nowrap"><strong>${eur(supNet(s, it))}</strong></td>
+    <td>${have.has(s.name + '|' + it[0]) ? html`<span class="badge ok">im Material</span>` : html`<button class="btn small" data-act="sup-take" data-id="${s.id}" data-art="${it[0]}">Übernehmen</button>`}</td></tr>`)}</tbody></table></div>${res.length >= 60 ? html`<p class="hint">Die ersten 60 Treffer – bitte genauer suchen.</p>` : ''}` : html`<p class="muted">Kein Artikel gefunden.</p>`;
+  render(box, tpl); ui.supRes = box.innerHTML;
+}
+ACTIONS['sup-take'] = async d => {
+  const s = supplierList().find(x => x.id === d.id); if (!s) return; const it = (await supLoad(s.id)).find(x => x[0] === d.art); if (!it) return;
+  const saved = await materialForm(null, { name: it[1], unit: it[2], price: supNet(s, it), supplier: s.name, artNo: it[0], coverage: 1, pack: 1, waste: 0 });
+  if (saved) supSearch();
+};
+ACTIONS['sup-import'] = d => { ui.supTarget = d.id || ''; $('#sup-file').click(); };
+CHANGES['sup-file'] = async el => {
+  const f = el.files[0]; el.value = ''; if (!f) return;
+  if (f.size > 150e6) { toast('Die Datei ist zu groß (max. 150 MB).', 'error'); return; }
+  toast('Katalog wird gelesen …', 'info');
+  const buf = await f.arrayBuffer(); let items = [], format = '', head = '';
+  if (/\.xlsx$/i.test(f.name) || new Uint8Array(buf.slice(0, 2))[0] === 0x50) { items = await tableImport(await parseXlsx(buf), f.name); format = 'Excel'; }
+  else { const text = decodeText(buf);
+    if (isDatanorm(text)) { const r = parseDatanorm(text); items = r.items; head = r.head; format = 'DATANORM'; }
+    else { items = await tableImport(parseCsvRows(text), f.name); format = 'CSV'; } }
+  if (!items) return;
+  if (!items.length) { toast('In der Datei wurden keine Artikel erkannt.', 'error'); return; }
+  const ex = supplierList().find(x => x.id === ui.supTarget);
+  const r = await modal({ title: ex ? `Neue Preisliste: ${ex.name}` : 'Lieferanten-Katalog speichern', submit: ex ? 'Preise aktualisieren' : 'Speichern',
+    body: html`<p><strong>${items.length.toLocaleString('de-DE')} Artikel</strong> erkannt (${format}). Beispiel: ${items.slice(0, 3).map(i => `${i[1]} – ${eur(i[3])}/${i[2]}`).join(' · ')}</p>
+      <div class="fields"><div><label for="su-n">Lieferant *</label><input id="su-n" name="name" required maxlength="100" value="${ex ? ex.name : (head || f.name.replace(/\.[^.]+$/, '')).slice(0, 100)}" ${ex ? 'readonly' : ''}></div>
+      <div><label for="su-d">Ihr Rabatt auf Listenpreise (%)</label><input id="su-d" name="discount" type="number" min="0" max="90" step="0.5" value="${ex ? ex.discount : 0}"></div></div>` });
+  if (!r) return;
+  const name = S(r.name, 100).trim(); let sup = ex || supplierList().find(x => x.name.toLowerCase() === name.toLowerCase());
+  state.catalog.suppliers = supplierList();
+  if (!sup) { sup = { id: uid(), name, discount: 0, importedAt: nowISO(), count: 0, format }; state.catalog.suppliers.push(sup); }
+  Object.assign(sup, { discount: Math.min(90, num(r.discount, 90)), importedAt: nowISO(), count: items.length, format });
+  await supSave(sup.id, items);
+  // Preise im Material aktualisieren
+  const byArt = new Map(items.map(i => [i[0], i])), changes = [];
+  for (const m of state.catalog.materials) { if (m.supplier !== sup.name || !m.artNo) continue; const it = byArt.get(m.artNo); if (!it) continue; const p = supNet(sup, it); if (Math.abs(p - (m.price || 0)) >= 0.0001) { changes.push([m.name, m.price || 0, p]); m.price = p; m.priceAt = todayISO(); } }
+  const n = recalcAuto(); audit('Lieferanten-Katalog eingelesen', `${sup.name}: ${items.length} Artikel, ${changes.length} Materialpreise geändert`);
+  persist(); ui.supRes = ''; go('#/catalog/sup'); rerender();
+  if (changes.length) await modal({ title: `${changes.length} Materialpreis(e) geändert`, noFooter: false, cancel: '', submit: 'OK', body: html`<div class="table-wrap"><table class="calc"><thead><tr><th>Material</th><th class="num">bisher</th><th class="num">neu</th></tr></thead><tbody>${changes.slice(0, 100).map(([a, b, c]) => html`<tr><td>${a}</td><td class="num">${eur(b)}</td><td class="num ${c > b ? 'warn-text' : ''}">${eur(c)}</td></tr>`)}</tbody></table></div>${n ? html`<p>${n} automatisch kalkulierte Leistungspreis(e) wurden angepasst.</p>` : ''}` });
+  else toast(`${items.length.toLocaleString('de-DE')} Artikel von ${sup.name} gespeichert.`);
+};
+// Tabelle (CSV/Excel): Spalten erkennen und vom Nutzer bestätigen lassen
+async function tableImport(rows, fname) {
+  if (rows.length < 2) return [];
+  const head = rows[0].map(h => String(h).trim()), low = head.map(h => h.toLowerCase());
+  const find = re => low.findIndex(h => re.test(h));
+  const guess = { art: find(/art.*n|artikelnummer|^nr|nummer|sku|bestell/), name: find(/bezeich|beschreib|text|^name|artikel(?!.*n)/), unit: find(/einheit|^me$|mengeneinh|unit/), price: find(/netto|^ek|einkauf|preis|price/) };
+  const opts = sel => html`<option value="-1">– keine –</option>${head.map((h, i) => html`<option value="${i}" ${i === sel ? 'selected' : ''}>${h || 'Spalte ' + (i + 1)}</option>`)}`;
+  const r = await modal({ title: 'Spalten zuordnen', submit: 'Weiter', body: html`<p class="muted small">${fname}: ${rows.length - 1} Zeilen. Bitte prüfen, welche Spalte was enthält.</p>
+    <div class="fields"><div><label for="tc-a">Artikelnummer</label><select id="tc-a" name="art">${opts(guess.art)}</select></div><div><label for="tc-n">Bezeichnung *</label><select id="tc-n" name="name">${opts(guess.name)}</select></div>
+    <div><label for="tc-u">Einheit</label><select id="tc-u" name="unit">${opts(guess.unit)}</select></div><div><label for="tc-p">Preis netto *</label><select id="tc-p" name="price">${opts(guess.price)}</select></div>
+    <div class="full"><label class="check plain"><input type="checkbox" name="list"> Die Preise sind Listenpreise (mein Rabatt wird abgezogen)</label></div></div>
+    <p class="small muted">Erste Zeile: ${rows[1].slice(0, 6).join(' · ')}</p>`,
+    validate: d => { if (Number(d.name) < 0 || Number(d.price) < 0) throw new Error('Bitte Spalten für Bezeichnung und Preis auswählen.'); return d; } });
+  if (!r) return null;
+  const c = k => Number(r[k]);
+  return rows.slice(1).map((x, i) => { const name = S(String(x[c('name')] ?? '').trim(), 200); if (!name) return null; const art = c('art') >= 0 ? S(String(x[c('art')] ?? '').trim(), 60) : ''; return [art || 'Z' + (i + 1), name, c('unit') >= 0 ? mapUnit(x[c('unit')]) : 'Stk', decNum(x[c('price')]), r.list ? 0 : 1, '']; }).filter(Boolean);
+}
+ACTIONS['sup-del'] = async d => {
+  const s = supplierList().find(x => x.id === d.id); if (!s) return;
+  if (!await confirmDlg({ title: `Katalog „${s.name}“ entfernen?`, message: 'Der eingelesene Katalog wird von diesem Gerät gelöscht. Bereits übernommenes Material bleibt mit seinem Preis erhalten.', confirm: 'Entfernen' })) return;
+  state.catalog.suppliers = supplierList().filter(x => x.id !== s.id); supCache.delete(s.id); await tx('readwrite', st => { st.delete('sup:' + s.id); }); persist(); ui.supRes = ''; rerender();
+};
+
+// ---------- Leistungs-Formular: Live-Kalkulation ----------
+function svcCalcPreview(form) {
+  const fd = Object.fromEntries(new FormData(form)), mats = [0, 1, 2, 3, 4].filter(i => fd['m' + i] && matById(fd['m' + i])).map(i => [fd['m' + i], num(fd['f' + i], 1000) || 1]);
+  const c = serviceCalc({ minutes: num(fd.minutes, 100000), mats }), box = form.querySelector('#sv-calc'); if (!box) return c;
+  render(box, html`<div class="calc-box"><div class="kv"><span>Lohn: ${fmtN(num(fd.minutes, 100000), 1)} min × ${eur(c.rate)}/Std</span><strong>${eur(c.labor)}</strong></div>
+    ${c.lines.map(l => html`<div class="kv small"><span>${fmtN(l.qty, 3)} ${l.m.unit} ${l.m.name} à ${l.m.price ? eur(l.m.price) : html`<em class="warn-text">kein Preis</em>`}</span><span>${eur(l.cost)}</span></div>`)}
+    ${c.lines.length ? html`<div class="kv"><span>Material ${eur(c.matCost)} + ${fmtN(c.markup, 0)} % Aufschlag</span><strong>${eur(c.matSale)}</strong></div>` : ''}
+    <div class="kv total"><span>Kalkulierter Preis je ${fd.unit || 'Einheit'}</span><strong>${eur(c.total)}</strong></div>
+    <button type="button" class="btn small" data-calc-take>Preis übernehmen</button></div>`);
+  return c;
+}
+INPUTS['svc-calc'] = el => svcCalcPreview(el.closest('form'));
+CHANGES['svc-calc'] = el => svcCalcPreview(el.closest('form'));
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-calc-take]'); if (!b) return; const f = b.closest('form'), c = svcCalcPreview(f); const p = f.querySelector('[name=price]'); if (p) p.value = c.total.toFixed(2); });
+// Angebot: Leistungen suchen, Menge direkt eintragen
+INPUTS['cat-search'] = el => { const q = el.value.trim().toLowerCase(), f = el.closest('form'); f.querySelectorAll('.cat-pick').forEach(l => { l.hidden = !!q && !q.split(/\s+/).every(w => l.dataset.name.includes(w)); }); if (q) f.querySelectorAll('details.cat-group').forEach(d => { d.open = !!d.querySelector('.cat-pick:not([hidden])'); }); };
+INPUTS['cat-qty'] = el => { const cb = el.closest('.cat-pick').querySelector('input[type=checkbox]'); if (cb) cb.checked = num(el.value, 1e6) > 0; };
+
+// ---- 23_payroll.js ----
+// ===================== Lohn & Stunden (Lohnvorbereitung) =====================
+// Keine Lohnabrechnung: Die App sammelt Stunden, Abwesenheiten, Schlechtwetter- und Zuschlagsstunden je Monat
+// und übergibt sie dem Lohnbüro / Steuerberater (CSV, Druck). Brutto ist nur eine Vorschau.
+// Daten liegen in state.payroll und werden mit den Einstellungen abgeglichen (nur Chef/Büro, nie Mitarbeiter).
+const REGIONS = { BW: 'Baden-Württemberg', BY: 'Bayern', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg', HE: 'Hessen', MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen', RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen' };
+const ABS_TYPES = { urlaub: 'Urlaub', krank: 'Krank', kind: 'Kind krank', sw: 'Schlechtwetter', schule: 'Berufsschule', sonder: 'Sonderurlaub', unbezahlt: 'Unbezahlt', abbau: 'Überstundenabbau' };
+const ABS_PAID = new Set(['urlaub', 'krank', 'schule', 'sonder']); // vom Arbeitgeber bezahlt
+const SW_REASONS = ['Regen', 'Frost', 'Schnee', 'Sturm', 'Glätte', 'Hitze', 'Sonstige Witterung'];
+const PAY_TYPES = { stunde: 'Stundenlohn', gehalt: 'Gehalt', minijob: 'Minijob', azubi: 'Auszubildende/r' };
+const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+Object.assign(ICONS, { wallet: 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l13-4v4M16 13h2' });
+FEATURES.splice(FEATURES.findIndex(f => f.k === 'times') + 1, 0, { k: 'payroll', label: 'Lohn & Stunden', desc: 'Stundennachweise, Urlaub/Krank, Schlechtwetter, Monatsmeldung fürs Lohnbüro', routes: ['payroll'] });
+FEAT_KEYS.push('payroll');
+NAV.splice(NAV.findIndex(n => n && n[0] === 'times') + 1, 0, ['payroll', 'Lohn & Stunden', 'wallet']);
+TITLES.payroll = 'Lohn & Stunden';
+WORKER_HIDDEN.add('payroll');
+
+// ---------- Bereinigen ----------
+function sanPayroll(v, eids) {
+  const p = v && typeof v === 'object' ? v : {};
+  const emp = {}; const pe = p.emp && typeof p.emp === 'object' ? p.emp : {};
+  for (const [id, e] of Object.entries(pe)) { if (!eids.has(id) || !e || typeof e !== 'object') continue;
+    emp[id] = { persNo: S(e.persNo, 20), type: E(e.type, Object.keys(PAY_TYPES), 'stunde'), wage: num(e.wage, 1000), salary: num(e.salary, 100000), weekHours: num(e.weekHours, 80) || 40, days: [5, 6].includes(e.days) ? e.days : 5, vacation: Math.round(num(e.vacation, 60)) || 30, carry: num(e.carry, 100), entry: D(e.entry) || '', exit: D(e.exit) || '' }; }
+  return { region: Object.keys(REGIONS).includes(p.region) ? p.region : 'NW', emp,
+    absences: arr(p.absences).filter(a => a && typeof a === 'object' && eids.has(a.employeeId) && D(a.from)).slice(0, 20000).map(a => { const from = D(a.from), to = D(a.to) || from;
+      return { id: ID(a.id) || uid(), employeeId: a.employeeId, type: E(a.type, Object.keys(ABS_TYPES), 'urlaub'), from, to: to < from ? from : to, hours: num(a.hours, 24), reason: S(a.reason, 60), note: S(a.note, 300) }; }) };
+}
+const PAY = () => state.payroll || (state.payroll = sanPayroll({}, new Set()));
+const empPay = id => PAY().emp[id] || { persNo: '', type: 'stunde', wage: 0, salary: 0, weekHours: 40, days: 5, vacation: 30, carry: 0, entry: '', exit: '' };
+
+// ---------- Feiertage ----------
+function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(Date.UTC(y, mo - 1, da)); }
+const isoUTC = d => d.toISOString().slice(0, 10);
+const holCache = new Map();
+function holidays(y, r) {
+  const key = y + r; if (holCache.has(key)) return holCache.get(key);
+  const E0 = easter(y), off = n => isoUTC(new Date(E0.getTime() + n * 864e5)), m = new Map(), add = (iso, name, regions) => { if (!regions || regions.includes(r)) m.set(iso, name); };
+  add(`${y}-01-01`, 'Neujahr'); add(off(-2), 'Karfreitag'); add(off(1), 'Ostermontag'); add(`${y}-05-01`, 'Tag der Arbeit'); add(off(39), 'Christi Himmelfahrt'); add(off(50), 'Pfingstmontag');
+  add(`${y}-10-03`, 'Tag der Deutschen Einheit'); add(`${y}-12-25`, '1. Weihnachtstag'); add(`${y}-12-26`, '2. Weihnachtstag');
+  add(`${y}-01-06`, 'Heilige Drei Könige', ['BW', 'BY', 'ST']); add(`${y}-03-08`, 'Internationaler Frauentag', ['BE', 'MV']); add(off(60), 'Fronleichnam', ['BW', 'BY', 'HE', 'NW', 'RP', 'SL']);
+  add(`${y}-08-15`, 'Mariä Himmelfahrt', ['SL']); add(`${y}-09-20`, 'Weltkindertag', ['TH']); add(`${y}-10-31`, 'Reformationstag', ['BB', 'MV', 'SN', 'ST', 'TH', 'HB', 'HH', 'NI', 'SH']);
+  add(`${y}-11-01`, 'Allerheiligen', ['BW', 'BY', 'NW', 'RP', 'SL']);
+  if (r === 'SN') { const d = new Date(Date.UTC(y, 10, 22)); while (d.getUTCDay() !== 3) d.setUTCDate(d.getUTCDate() - 1); m.set(isoUTC(d), 'Buß- und Bettag'); }
+  holCache.set(key, m); return m;
+}
+const holidayName = iso => holidays(Number(iso.slice(0, 4)), PAY().region).get(iso) || '';
+const monthDays = ym => { const [y, mo] = ym.split('-').map(Number), n = new Date(Date.UTC(y, mo, 0)).getUTCDate(); return Array.from({ length: n }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`); };
+const wdOf = iso => new Date(iso + 'T12:00:00Z').getUTCDay();
+const employed = (ep, iso) => (!ep.entry || iso >= ep.entry) && (!ep.exit || iso <= ep.exit);
+const isWorkday = (ep, iso) => { const w = wdOf(iso); return w !== 0 && (w !== 6 || ep.days === 6) && employed(ep, iso); };
+
+// ---------- Monatsauswertung ----------
+const nightMin = (start, end) => { if (!start || !end) return 0; let a = hm2min(start), b = hm2min(end); if (b <= a) b += 1440; let n = 0; for (let t = a; t < b; t += 15) { const h = (t % 1440) / 60; if (h >= 20 || h < 6) n += Math.min(15, b - t); } return n; };
+function absDays(a, ep, from, to) { // Arbeitstage der Abwesenheit im Zeitraum (ohne Feiertage)
+  const out = []; for (let d = a.from > from ? a.from : from; d <= (a.to < to ? a.to : to); d = addDays(d, 1)) if (isWorkday(ep, d) && !holidayName(d)) out.push(d); return out;
+}
+function payMonth(empId, ym) {
+  const ep = empPay(empId), days = monthDays(ym), from = days[0], to = days[days.length - 1], daily = ep.weekHours / ep.days;
+  const work = days.filter(d => isWorkday(ep, d)), hol = work.filter(d => holidayName(d));
+  const times = state.time.filter(t => t.employeeId === empId && t.date >= from && t.date <= to);
+  const ist = times.reduce((a, t) => a + t.hours, 0);
+  const abs = {}; for (const k of Object.keys(ABS_TYPES)) abs[k] = { days: 0, hours: 0 };
+  const absList = PAY().absences.filter(a => a.employeeId === empId && a.from <= to && a.to >= from);
+  for (const a of absList) { const dd = absDays(a, ep, from, to); abs[a.type].days += dd.length; abs[a.type].hours += dd.length * (a.type === 'sw' || a.type === 'abbau' ? (a.hours || daily) : daily); }
+  const soll = work.length * daily, holH = hol.length * daily;
+  const paidAbs = [...ABS_PAID].reduce((s, k) => s + abs[k].hours, 0);
+  const credited = ist + holH + Object.entries(abs).filter(([k]) => k !== 'abbau').reduce((s, [, v]) => s + v.hours, 0);
+  const saldo = credited - soll;
+  const z = { sa: 0, so: 0, ft: 0, nacht: 0 };
+  for (const t of times) { const w = wdOf(t.date); if (holidayName(t.date)) z.ft += t.hours; else if (w === 0) z.so += t.hours; else if (w === 6) z.sa += t.hours; z.nacht += nightMin(t.start, t.end) / 60; }
+  const paidHours = ist + holH + paidAbs;
+  const brutto = ep.type === 'gehalt' || (ep.type === 'azubi' && ep.salary) ? ep.salary : paidHours * ep.wage;
+  const r2 = n => Math.round(n * 100) / 100;
+  return { ep, daily: r2(daily), soll: r2(soll), ist: r2(ist), holDays: hol.length, holH: r2(holH), abs, saldo: r2(saldo), z: { sa: r2(z.sa), so: r2(z.so), ft: r2(z.ft), nacht: r2(z.nacht) }, paidHours: r2(paidHours), brutto: r2(brutto), times, absList };
+}
+function vacationYear(empId, y) {
+  const ep = empPay(empId); let taken = 0;
+  for (const a of PAY().absences.filter(x => x.employeeId === empId && x.type === 'urlaub' && x.from <= `${y}-12-31` && x.to >= `${y}-01-01`)) taken += absDays(a, ep, `${y}-01-01`, `${y}-12-31`).length;
+  return { total: ep.vacation + ep.carry, taken, rest: ep.vacation + ep.carry - taken };
+}
+
+// ---------- Seite ----------
+const curYm = () => ui.payYm || todayISO().slice(0, 7);
+const ymLabel = ym => new Date(ym + '-15T12:00:00').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+const ymShift = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + n, 15)); return d.toISOString().slice(0, 7); };
+const payEmps = ym => state.employees.filter(e => e.active || state.time.some(t => t.employeeId === e.id && t.date.startsWith(ym)));
+const h = n => fmtN(n, 2);
+ROUTES.payroll = () => {
+  if (isWorker()) return empty('Nur für Chef und Büro.');
+  const ym = curYm(), emps = payEmps(ym), rows = emps.map(e => [e, payMonth(e.id, ym)]), y = Number(ym.slice(0, 4));
+  const hol = [...holidays(y, PAY().region)].filter(([d]) => d.startsWith(ym));
+  const absM = PAY().absences.filter(a => a.from <= ym + '-31' && a.to >= ym + '-01').sort((a, b) => a.from.localeCompare(b.from));
+  const swSeason = ['12', '01', '02', '03'].includes(ym.slice(5));
+  return html`${pageHead('Lohn & Stunden', 'Lohnvorbereitung: Stunden, Abwesenheiten und Schlechtwetter je Monat – für Ihr Lohnbüro oder den Steuerberater.', html`<button class="btn" data-act="abs-new">${icon('plus')} Abwesenheit</button><button class="btn primary" data-act="sw-new">${icon('plus')} Schlechtwetter</button>`)}
+  <div class="alert info"><p>Die App ersetzt <strong>keine Lohnabrechnung</strong>. Sie liefert die Monatsdaten (Stunden, Urlaub, Krankheit, Ausfallstunden, Zuschlagsstunden) zur Übergabe an Ihr Lohnbüro. „Brutto“ ist nur eine Vorschau ohne Zuschläge, Steuern und Sozialabgaben.</p></div>
+  <section class="card"><div class="toolbar"><div class="actions"><button class="icon-btn" data-act="pay-month" data-n="-1" aria-label="Vormonat">‹</button><strong class="month-label">${ymLabel(ym)}</strong><button class="icon-btn" data-act="pay-month" data-n="1" aria-label="Nächster Monat">›</button></div>
+    <div class="actions"><button class="btn small" data-act="pay-print">${icon('printer')} Monatsmeldung</button><button class="btn small" data-act="pay-csv">${icon('download')} CSV fürs Lohnbüro</button></div></div>
+    ${rows.length ? html`<div class="table-wrap"><table class="calc pay"><thead><tr><th>Mitarbeiter</th><th class="num">Soll</th><th class="num">Ist</th><th class="num">Feiertag</th><th class="num">Urlaub</th><th class="num">Krank</th><th class="num">Schlecht&shy;wetter</th><th class="num">Saldo</th><th class="num" title="Samstag / Sonntag / Feiertag / Nacht (20–6 Uhr)">Sa/So/Ft/Nacht</th><th class="num">Brutto (Vorschau)</th><th></th></tr></thead><tbody>
+    ${rows.map(([e, r]) => html`<tr><td><strong>${e.name}</strong><br><span class="small muted">${PAY_TYPES[r.ep.type]}${r.ep.persNo ? ' · Nr. ' + r.ep.persNo : ''}${r.ep.type !== 'gehalt' && !r.ep.wage ? '' : ''}</span></td>
+      <td class="num">${h(r.soll)}</td><td class="num">${h(r.ist)}</td><td class="num">${r.holDays ? h(r.holH) : '–'}</td><td class="num">${r.abs.urlaub.days ? r.abs.urlaub.days + ' T' : '–'}</td><td class="num">${r.abs.krank.days + r.abs.kind.days ? (r.abs.krank.days + r.abs.kind.days) + ' T' : '–'}</td>
+      <td class="num">${r.abs.sw.hours ? h(r.abs.sw.hours) + ' h' : '–'}</td><td class="num"><strong class="${r.saldo < 0 ? 'warn-text' : ''}">${r.saldo > 0 ? '+' : ''}${h(r.saldo)}</strong></td>
+      <td class="num small">${[r.z.sa, r.z.so, r.z.ft, r.z.nacht].map(x => x ? h(x) : '–').join(' / ')}</td>
+      <td class="num nowrap">${r.ep.type === 'gehalt' ? eur(r.brutto) : r.ep.wage ? eur(r.brutto) : html`<button class="link-btn" data-act="pay-emp" data-id="${e.id}">Lohn eintragen</button>`}</td>
+      <td class="nowrap"><button class="icon-btn" data-act="pay-sheet" data-id="${e.id}" aria-label="Stundennachweis ${e.name}" title="Stundennachweis drucken">${icon('printer')}</button><button class="icon-btn" data-act="pay-emp" data-id="${e.id}" aria-label="Lohndaten ${e.name}" title="Lohndaten">${icon('edit')}</button></td></tr>`)}</tbody></table></div>
+    <p class="hint">Soll = Arbeitstage × (Wochenstunden ÷ Arbeitstage je Woche). Saldo = Ist + Feiertage + Abwesenheiten − Soll (Überstundenabbau zählt nicht). Stunden in Dezimal (7,50 = 7 Std 30 Min).</p>`
+    : empty('Noch keine Mitarbeiter.', 'Mitarbeiter legen Sie unter Leistungen & Preise → Mitarbeiter an.')}</section>
+  <div class="grid2"><section class="card"><h2>Abwesenheiten ${ymLabel(ym)}</h2>${absM.length ? html`<div class="list">${absM.map(a => html`<div class="item"><div class="item-main"><strong>${empName(a.employeeId)} · ${ABS_TYPES[a.type]}</strong><span class="small muted">${fmtD(a.from)}${a.to !== a.from ? ' – ' + fmtD(a.to) : ''}${a.type === 'sw' || a.type === 'abbau' ? ` · ${h(a.hours)} Std/Tag` : ''}${a.reason ? ' · ' + a.reason : ''}${a.note ? ' · ' + a.note : ''}</span></div><div class="item-meta"><button class="icon-btn" data-act="abs-edit" data-id="${a.id}" aria-label="Bearbeiten">${icon('edit')}</button><button class="icon-btn" data-act="abs-del" data-id="${a.id}" aria-label="Löschen">${icon('trash')}</button></div></div>`)}</div>` : html`<p class="muted">Keine Abwesenheiten in diesem Monat.</p>`}
+    ${swSeason ? html`<p class="hint">Schlechtwetterzeit (1.12.–31.3.): Witterungsbedingte Ausfallstunden im Bauhaupt- und Baunebengewerbe können über Saison-Kurzarbeitergeld erstattet werden. Die Monatsmeldung listet sie je Tag und Mitarbeiter für Ihr Lohnbüro auf.</p>` : ''}</section>
+  <section class="card"><h2>Urlaubskonto ${y}</h2>${emps.length ? html`<div class="table-wrap"><table class="calc"><thead><tr><th>Mitarbeiter</th><th class="num">Anspruch</th><th class="num">genommen/geplant</th><th class="num">Rest</th></tr></thead><tbody>${emps.map(e => { const v = vacationYear(e.id, y); return html`<tr><td>${e.name}</td><td class="num">${fmtN(v.total, 1)}</td><td class="num">${v.taken}</td><td class="num"><strong class="${v.rest < 0 ? 'warn-text' : ''}">${fmtN(v.rest, 1)}</strong></td></tr>`; })}</tbody></table></div>` : ''}
+    <h3 class="mt">Feiertage</h3><div class="inline-form"><label for="pay-reg" class="nomargin">Bundesland</label><select id="pay-reg" data-change="pay-region">${Object.entries(REGIONS).map(([k, l]) => html`<option value="${k}" ${k === PAY().region ? 'selected' : ''}>${l}</option>`)}</select></div>
+    <p class="small">${hol.length ? hol.map(([d, n]) => `${fmtD(d)} ${n}`).join(' · ') : 'Keine Feiertage in diesem Monat.'}</p></section></div>`;
+};
+ACTIONS['pay-month'] = d => { ui.payYm = ymShift(curYm(), Number(d.n)); rerender(); };
+CHANGES['pay-region'] = el => { PAY().region = Object.keys(REGIONS).includes(el.value) ? el.value : 'NW'; persist(); rerender(); };
+ACTIONS['pay-emp'] = async d => {
+  const e = state.employees.find(x => x.id === d.id); if (!e) return; const p = empPay(e.id);
+  const r = await modal({ title: 'Lohndaten: ' + e.name, body: html`<div class="fields"><div><label for="pe-n">Personalnummer (Lohnbüro)</label><input id="pe-n" name="persNo" maxlength="20" value="${p.persNo}"></div>
+    <div><label for="pe-t">Art</label><select id="pe-t" name="type">${Object.entries(PAY_TYPES).map(([k, l]) => html`<option value="${k}" ${k === p.type ? 'selected' : ''}>${l}</option>`)}</select></div>
+    <div><label for="pe-w">Stundenlohn brutto (€)</label><input id="pe-w" name="wage" type="number" min="0" step="0.01" inputmode="decimal" value="${p.wage || ''}"></div><div><label for="pe-s">Monatsgehalt / Ausbildungsvergütung brutto (€)</label><input id="pe-s" name="salary" type="number" min="0" step="0.01" inputmode="decimal" value="${p.salary || ''}"></div>
+    <div><label for="pe-h">Wochenstunden (Soll)</label><input id="pe-h" name="weekHours" type="number" min="1" max="80" step="0.5" value="${p.weekHours}"></div><div><label for="pe-d">Arbeitstage je Woche</label><select id="pe-d" name="days"><option value="5" ${p.days === 5 ? 'selected' : ''}>5 (Mo–Fr)</option><option value="6" ${p.days === 6 ? 'selected' : ''}>6 (Mo–Sa)</option></select></div>
+    <div><label for="pe-v">Urlaubstage je Jahr</label><input id="pe-v" name="vacation" type="number" min="0" max="60" value="${p.vacation}"></div><div><label for="pe-c">Resturlaub aus Vorjahr</label><input id="pe-c" name="carry" type="number" min="0" max="100" step="0.5" value="${p.carry || ''}"></div>
+    <div><label for="pe-e">Eintritt</label><input id="pe-e" name="entry" type="date" value="${p.entry}"></div><div><label for="pe-x">Austritt</label><input id="pe-x" name="exit" type="date" value="${p.exit}"></div></div>
+    <p class="hint">Die Lohndaten sehen nur Chef und Büro – Mitarbeiter-Zugänge erhalten sie nicht.</p>` });
+  if (!r) return;
+  PAY().emp[e.id] = sanPayroll({ emp: { [e.id]: { ...r, days: Number(r.days) } } }, new Set([e.id])).emp[e.id];
+  audit('Lohndaten geändert', e.name); persist(); rerender();
+};
+const absForm = (a, title) => modal({ title, body: html`<div class="fields"><div><label for="ab-e">Mitarbeiter</label><select id="ab-e" name="employeeId">${state.employees.filter(e => e.active || e.id === a.employeeId).map(e => html`<option value="${e.id}" ${e.id === a.employeeId ? 'selected' : ''}>${e.name}</option>`)}</select></div>
+  <div><label for="ab-t">Art</label><select id="ab-t" name="type">${Object.entries(ABS_TYPES).map(([k, l]) => html`<option value="${k}" ${k === a.type ? 'selected' : ''}>${l}</option>`)}</select></div>
+  <div><label for="ab-f">von</label><input id="ab-f" name="from" type="date" required value="${a.from}"></div><div><label for="ab-to">bis</label><input id="ab-to" name="to" type="date" value="${a.to}"></div>
+  <div><label for="ab-h">Stunden je Tag (nur Schlechtwetter / Überstundenabbau; leer = Tagessoll)</label><input id="ab-h" name="hours" type="number" min="0" max="24" step="0.25" value="${a.hours || ''}"></div>
+  <div><label for="ab-r">Grund</label><input id="ab-r" name="reason" maxlength="60" value="${a.reason}" list="sw-reasons"><datalist id="sw-reasons">${SW_REASONS.map(x => html`<option value="${x}">`)}</datalist></div>
+  <div class="full"><label for="ab-n">Notiz (z. B. AU-Bescheinigung liegt vor)</label><input id="ab-n" name="note" maxlength="300" value="${a.note}"></div></div><p class="hint">Gezählt werden nur Arbeitstage ohne Feiertage.</p>`,
+  validate: d => { if (!D(d.from)) throw new Error('Bitte ein Datum angeben.'); if (d.to && d.to < d.from) throw new Error('„bis“ liegt vor „von“.'); return d; } });
+const saveAbs = (r, id) => { const a = sanPayroll({ absences: [{ ...r, id }] }, new Set(state.employees.map(e => e.id))).absences[0]; if (!a) return null; const L = PAY().absences, i = L.findIndex(x => x.id === a.id); if (i >= 0) L[i] = a; else L.push(a); return a; };
+ACTIONS['abs-new'] = async () => {
+  const first = state.employees.find(e => e.active); if (!first) { toast('Bitte zuerst Mitarbeiter anlegen.', 'info'); return; }
+  const r = await absForm({ employeeId: first.id, type: 'urlaub', from: todayISO(), to: todayISO(), hours: 0, reason: '', note: '' }, 'Abwesenheit eintragen'); if (!r) return;
+  const a = saveAbs(r, uid()); if (!a) return; audit('Abwesenheit eingetragen', `${empName(a.employeeId)}: ${ABS_TYPES[a.type]} ${fmtD(a.from)}`); persist(); ui.payYm = a.from.slice(0, 7); rerender();
+};
+ACTIONS['abs-edit'] = async d => { const a = PAY().absences.find(x => x.id === d.id); if (!a) return; const r = await absForm(a, 'Abwesenheit bearbeiten'); if (!r) return; saveAbs(r, a.id); persist(); rerender(); };
+ACTIONS['abs-del'] = async d => { const a = PAY().absences.find(x => x.id === d.id); if (!a || !await confirmDlg({ title: 'Abwesenheit löschen?', message: `${empName(a.employeeId)}: ${ABS_TYPES[a.type]} ${fmtD(a.from)}${a.to !== a.from ? ' – ' + fmtD(a.to) : ''}` })) return; PAY().absences = PAY().absences.filter(x => x.id !== a.id); persist(); rerender(); };
+ACTIONS['sw-new'] = async () => {
+  const emps = state.employees.filter(e => e.active); if (!emps.length) { toast('Bitte zuerst Mitarbeiter anlegen.', 'info'); return; }
+  const r = await modal({ title: 'Schlechtwetter-Tag erfassen', body: html`<p class="muted small">Für alle ausgewählten Mitarbeiter wird ein witterungsbedingter Arbeitsausfall eingetragen.</p>
+    <div class="fields"><div><label for="sw-d">Datum</label><input id="sw-d" name="date" type="date" required value="${todayISO()}"></div><div><label for="sw-r">Ursache</label><select id="sw-r" name="reason">${SW_REASONS.map(x => html`<option>${x}</option>`)}</select></div>
+    <div><label for="sw-h">Ausfallstunden je Mitarbeiter</label><input id="sw-h" name="hours" type="number" min="0.25" max="24" step="0.25" required value="${fmtN(empPay(emps[0].id).weekHours / empPay(emps[0].id).days, 2).replace(',', '.')}"></div><div><label for="sw-n">Notiz (Baustelle, Uhrzeit)</label><input id="sw-n" name="note" maxlength="300"></div></div>
+    <fieldset class="mt"><legend>Mitarbeiter</legend>${emps.map(e => html`<label class="check plain"><input type="checkbox" name="e_${e.id}" checked> ${e.name}</label>`)}</fieldset>`,
+    validate: d => { if (!Object.keys(d).some(k => k.startsWith('e_'))) throw new Error('Bitte mindestens einen Mitarbeiter auswählen.'); return d; } });
+  if (!r) return; let n = 0;
+  for (const k of Object.keys(r).filter(k => k.startsWith('e_'))) if (saveAbs({ employeeId: k.slice(2), type: 'sw', from: r.date, to: r.date, hours: r.hours, reason: r.reason, note: r.note }, uid())) n++;
+  audit('Schlechtwetter erfasst', `${fmtD(r.date)}: ${n} Mitarbeiter, ${r.reason}`); persist(); ui.payYm = r.date.slice(0, 7); rerender(); toast(`Schlechtwetter für ${n} Mitarbeiter eingetragen.`);
+};
+// ---------- Ausgaben ----------
+ACTIONS['pay-csv'] = () => {
+  const ym = curYm(), head = ['Monat', 'Personalnr', 'Name', 'Art', 'Soll Std', 'Ist Std', 'Feiertag Std', 'Urlaub Tage', 'Urlaub Std', 'Krank Tage', 'Krank Std', 'Kind krank Tage', 'Berufsschule Tage', 'Sonderurlaub Tage', 'Unbezahlt Tage', 'Schlechtwetter Ausfall Std', 'Überstundenabbau Std', 'Saldo Std', 'Samstag Std', 'Sonntag Std', 'Feiertagsarbeit Std', 'Nacht Std', 'Stundenlohn', 'Gehalt', 'Brutto Vorschau'];
+  const n = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ','); // ohne Tausenderpunkt, immer 2 Nachkommastellen
+  const cell = v => typeof v === 'number' ? String(v) : /^-?\d+,\d{2}$/.test(v) ? v : csv([[v]]);
+  const rows = payEmps(ym).map(e => { const r = payMonth(e.id, ym), a = r.abs; return [ym, r.ep.persNo, e.name, PAY_TYPES[r.ep.type], n(r.soll), n(r.ist), n(r.holH), a.urlaub.days, n(a.urlaub.hours), a.krank.days, n(a.krank.hours), a.kind.days, a.schule.days, a.sonder.days, a.unbezahlt.days, n(a.sw.hours), n(a.abbau.hours), n(r.saldo), n(r.z.sa), n(r.z.so), n(r.z.ft), n(r.z.nacht), n(r.ep.wage), n(r.ep.salary), n(r.brutto)]; });
+  download(`HandwerkerPilot_Lohn_${ym}.csv`, '﻿' + [head, ...rows].map(r => r.map(cell).join(';')).join('\r\n'), 'text/csv;charset=utf-8'); audit('Export', 'Lohn ' + ym); persist();
+};
+ACTIONS['pay-print'] = () => {
+  const ym = curYm(), emps = payEmps(ym), s = state.settings;
+  const sw = PAY().absences.filter(a => a.type === 'sw' && a.from <= ym + '-31' && a.to >= ym + '-01').sort((a, b) => a.from.localeCompare(b.from) || empName(a.employeeId).localeCompare(empName(b.employeeId)));
+  printDoc(html`<div class="p-doc"><h1>Monatsmeldung Lohn ${ymLabel(ym)}</h1><p>${s.company || ''}${s.company ? ' · ' : ''}Bundesland für Feiertage: ${REGIONS[PAY().region]} · erstellt ${fmtD(todayISO())}</p>
+    <table class="p-table"><thead><tr><th>Nr.</th><th>Name</th><th>Soll</th><th>Ist</th><th>Feiertag</th><th>Urlaub (T)</th><th>Krank (T)</th><th>Kind kr. (T)</th><th>Schule (T)</th><th>Unbez. (T)</th><th>SW-Ausfall</th><th>Saldo</th><th>Sa</th><th>So</th><th>Ft-Arbeit</th><th>Nacht</th></tr></thead>
+    <tbody>${emps.map(e => { const r = payMonth(e.id, ym), a = r.abs; return html`<tr><td>${r.ep.persNo}</td><td>${e.name}</td><td>${h(r.soll)}</td><td>${h(r.ist)}</td><td>${h(r.holH)}</td><td>${a.urlaub.days}</td><td>${a.krank.days}</td><td>${a.kind.days}</td><td>${a.schule.days}</td><td>${a.unbezahlt.days}</td><td>${h(a.sw.hours)}</td><td>${h(r.saldo)}</td><td>${h(r.z.sa)}</td><td>${h(r.z.so)}</td><td>${h(r.z.ft)}</td><td>${h(r.z.nacht)}</td></tr>`; })}</tbody></table>
+    ${sw.length ? html`<h2>Witterungsbedingte Ausfallstunden (Schlechtwetter)</h2><table class="p-table"><thead><tr><th>Datum</th><th>Mitarbeiter</th><th>Ausfall Std</th><th>Ursache</th><th>Notiz</th></tr></thead><tbody>${sw.flatMap(a => absDays(a, empPay(a.employeeId), ym + '-01', ym + '-31').map(d => html`<tr><td>${WEEKDAYS[wdOf(d)]} ${fmtD(d)}</td><td>${empName(a.employeeId)}</td><td>${h(a.hours)}</td><td>${a.reason}</td><td>${a.note}</td></tr>`))}</tbody></table>` : ''}
+    <p class="small">Stunden in Dezimal. Lohnvorbereitung aus HandwerkerPilot – keine Lohnabrechnung.</p><div class="sign"><p>____________________________<br>Datum, Unterschrift Arbeitgeber</p></div></div>`);
+};
+ACTIONS['pay-sheet'] = d => {
+  const e = state.employees.find(x => x.id === d.id); if (!e) return; const ym = curYm(), r = payMonth(e.id, ym), s = state.settings;
+  const absOn = iso => r.absList.find(a => a.from <= iso && a.to >= iso);
+  printDoc(html`<div class="p-doc"><h1>Stundennachweis ${ymLabel(ym)}</h1><p><strong>${e.name}</strong>${r.ep.persNo ? ` · Personalnr. ${r.ep.persNo}` : ''} · ${s.company || ''}</p>
+    <table class="p-table"><thead><tr><th>Tag</th><th>Beginn</th><th>Ende</th><th>Pause</th><th>Std</th><th>Auftrag / Tätigkeit</th><th>Bemerkung</th></tr></thead><tbody>
+    ${monthDays(ym).flatMap(dd => { const ts = r.times.filter(t => t.date === dd), hn = holidayName(dd), a = absOn(dd), lbl = `${WEEKDAYS[wdOf(dd)]} ${fmtD(dd)}`;
+      const note = [hn, a && isWorkday(r.ep, dd) && !hn ? ABS_TYPES[a.type] + (a.type === 'sw' ? ` ${h(a.hours)} Std (${a.reason})` : '') : ''].filter(Boolean).join(' · ');
+      if (!ts.length) return [html`<tr class="${wdOf(dd) === 0 || hn ? 'muted-row' : ''}"><td>${lbl}</td><td></td><td></td><td></td><td></td><td></td><td>${note}</td></tr>`];
+      return ts.map((t, i) => { const o = t.orderId ? ord(t.orderId) : null; return html`<tr><td>${i ? '' : lbl}</td><td>${t.start || ''}</td><td>${t.end || ''}</td><td>${t.pause ? t.pause + ' min' : ''}</td><td>${h(t.hours)}</td><td>${o ? `${o.number} ${o.title}` : ''}${t.note ? ' – ' + t.note : ''}</td><td>${i ? '' : note}</td></tr>`; }); })}
+    </tbody></table>
+    <p>Ist ${h(r.ist)} Std · Soll ${h(r.soll)} Std · Feiertage ${h(r.holH)} Std · Urlaub ${r.abs.urlaub.days} T · Krank ${r.abs.krank.days} T · Schlechtwetter ${h(r.abs.sw.hours)} Std · Saldo ${r.saldo > 0 ? '+' : ''}${h(r.saldo)} Std</p>
+    <div class="sign"><p>____________________________<br>Datum, Unterschrift Mitarbeiter</p><p>____________________________<br>Datum, Unterschrift Arbeitgeber</p></div></div>`);
+};
 
 // ---- 99_boot.js ----
 // ===================== Start =====================
