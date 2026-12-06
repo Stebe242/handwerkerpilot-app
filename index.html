@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4/nirm68XC+f448ijBpgcvu9csc81lLai0gKhV9m7Ys='; style-src 'sha256-lqG2/4cz/k4mtOeozZL+VYXWhjduJqLZMYa2AT/jflI='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t9CJzZA/sWRaqKJJAmrVwgKVMx/iBOzyz5jo2Lv9vfI='; style-src 'sha256-xJIC8pueL3cUq/cECgGAADf8Ug6/mREK7E3Le8HR9LE='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -710,6 +710,11 @@ img.ph-wait{min-height:90px;background:repeating-linear-gradient(45deg,rgba(255,
 .month-label{min-width:10em;text-align:center;display:inline-block}
 table.pay td,table.pay th{white-space:nowrap}
 #print tr.muted-row td{color:#888;background:#f4f4f4}
+.lic-plans{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.lic-plan{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.lic-plan h3{margin:0 0 4px}.lic-plan ul{padding-left:18px;margin:8px 0 12px}
+.lic-price{font-size:1.6rem;font-weight:800;margin:0}
+@media(max-width:640px){.lic-plans{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="gated">
@@ -733,12 +738,12 @@ table.pay td,table.pay th{white-space:nowrap}
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.23', build: '2026-12-06', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.24', build: '2026-12-06', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
   address: 'Königspfad 13, 52353 Düren',
-  security: 'support@handwerkerpilot.de',
+  security: 'st.zander@gmx.de',
   web: 'https://stebe242.github.io/handwerkerpilot-app/',
   supportUntil: '31.12.2031'
 });
@@ -1194,7 +1199,7 @@ function renderView() {
   const active = { order: 'orders', customer: 'customers', search: '' }[name] ?? name;
   renderNav(active);
   const oldTabs = $('#view .otabs'), tabsX = oldTabs ? oldTabs.scrollLeft : 0;
-  render('#view', ROUTES[name](arg));
+  render('#view', html`${licLocked() ? licenseBanner() : ''}${ROUTES[name](arg)}`);
   keepTabInView(tabsX);
   document.title = `${TITLES[name] || ''} · HandwerkerPilot`;
   afterRender(); applyCoLogo();
@@ -1469,7 +1474,7 @@ ROUTES.dashboard = () => {
   const stat = (label, value) => html`<div class="metric static"><span class="metric-label">${label}</span><span class="metric-value">${value}</span></div>`;
   return html`${pageHead(`${greet}${owner ? ', ' + owner : ''}!`, fmtLong(new Date()), newOrderBtn())}
   ${abBanner()}${backupDue() ? html`<div class="alert warn"><p><strong>Backup empfohlen:</strong> ${st.settings.lastBackupAt ? `Die letzte Sicherung ist ${daysSince(st.settings.lastBackupAt)} Tage alt.` : 'Es wurde noch kein Backup erstellt.'} Ihre Daten liegen nur auf diesem Gerät.</p><button class="btn small" data-go="backup">Jetzt sichern</button></div>` : ''}
-  ${accountBanner()}${demoBanner()}${reminderCard()}${isEmpty ? html`<section class="card"><h2>Willkommen bei HandwerkerPilot 👋</h2><p class="muted">In drei Schritten startklar:</p><ol class="steps"><li><a href="#/settings">Betriebsdaten eintragen</a> – erscheinen auf Ausdrucken und Berichten.</li><li><a href="#/customers">Ersten Kunden anlegen</a>.</li><li>Einen Auftrag anlegen und Checkliste, Aufgaben und Fotos zuordnen.</li></ol><p class="small muted">Zu viele Funktionen? Unter <a href="#/settings">Einstellungen</a> gibt es einen <strong>Einfach-Modus</strong> und die Auswahl Ihrer <strong>Gewerke</strong>.</p><div class="row-actions"><button class="btn primary" data-act="customer-new">${icon('plus')} Ersten Kunden anlegen</button><button class="btn ghost" data-act="demo-load">Mit Beispieldaten ausprobieren</button></div></section>` : ''}
+  ${accountBanner()}${licLocked() ? '' : licenseBanner()}${demoBanner()}${reminderCard()}${isEmpty ? html`<section class="card"><h2>Willkommen bei HandwerkerPilot 👋</h2><p class="muted">In drei Schritten startklar:</p><ol class="steps"><li><a href="#/settings">Betriebsdaten eintragen</a> – erscheinen auf Ausdrucken und Berichten.</li><li><a href="#/customers">Ersten Kunden anlegen</a>.</li><li>Einen Auftrag anlegen und Checkliste, Aufgaben und Fotos zuordnen.</li></ol><p class="small muted">Zu viele Funktionen? Unter <a href="#/settings">Einstellungen</a> gibt es einen <strong>Einfach-Modus</strong> und die Auswahl Ihrer <strong>Gewerke</strong>.</p><div class="row-actions"><button class="btn primary" data-act="customer-new">${icon('plus')} Ersten Kunden anlegen</button><button class="btn ghost" data-act="demo-load">Mit Beispieldaten ausprobieren</button></div></section>` : ''}
   <div class="metrics">${metric('Aktive Baustellen', active.length, 'sites', false, 'Baustellen ansehen')}${metric('Offene Angebote / pausiert', planned.length, 'orders', false, 'Aufträge ansehen')}${metric('Offene Aufgaben', open.length, 'tasks', false, 'Aufgaben ansehen')}${metric('Überfällige Aufgaben', over.length, 'tasks', over.length > 0, 'Jetzt prüfen')}</div>
   <div class="metrics">${isWorker() ? stat('Kunden', st.customers.length) : metric('Kunden', st.customers.length, 'customers', false, 'Kunden ansehen')}${metric('Offene Checklisten', cls.length, 'checklists', false, 'Checklisten ansehen')}${metric('Termine nächste 7 Tage', events.length, 'plan', false, 'Wochenplan ansehen')}${metric('Abgeschlossene Aufträge', done.length, 'orders', false, 'Erledigte ansehen', 'Erledigt')}</div>
   ${dashExtras()}
@@ -3546,9 +3551,9 @@ async function refreshMembers() {
   const sig = as.map(a => a.order_id + a.user_id).sort().join();
   const assignChanged = sig !== (cloud.assign || []).map(a => a.order_id + a.user_id).sort().join();
   cloud.assign = as;
-  const co = await api(`companies?id=eq.${cloud.cid}&select=sync`), was = cloud.sync !== false;
-  if (co[0]) cloud.sync = co[0].sync !== false;
-  return { roleChanged, assignChanged: assignChanged || (!was && cloud.sync), membersChanged: membersChanged || was !== cloud.sync };
+  const co = await api(`companies?id=eq.${cloud.cid}&select=sync,${LIC_COLS}`), was = cloud.sync !== false, lic0 = licSig();
+  if (co[0]) { cloud.sync = co[0].sync !== false; setLicense(co[0]); }
+  return { roleChanged, assignChanged: assignChanged || (!was && cloud.sync), membersChanged: membersChanged || was !== cloud.sync || lic0 !== licSig() };
 }
 async function decRow(row) { return JSON.parse(dec.decode(await openC(cdkKey, row.data, recAad(row.kind, row.id)))); }
 const tsOf = s => Date.parse(String(s).replace(/(\.\d{3})\d+/, '$1'));
@@ -3786,12 +3791,13 @@ async function signUpOrIn(email, pw) {
 async function useCdk(raw) { cloud.cdk = b64(raw); cdkKey = await importAes(raw); }
 async function cloudLogin(email, pw) {
   const s = await signIn(email, pw);
-  const ms = await api(`memberships?user_id=eq.${cloud.uid}&active=eq.true&select=company_id,role,wrapped_key,name_enc,companies(name,sync,app)&order=created_at`).then(l => l.filter(x => !x.companies || (x.companies.app || 'handwerkerpilot') === APP_ID));
+  const ms = await api(`memberships?user_id=eq.${cloud.uid}&active=eq.true&select=company_id,role,wrapped_key,name_enc,companies(name,sync,app,${LIC_COLS})&order=created_at`).then(l => l.filter(x => !x.companies || (x.companies.app || 'handwerkerpilot') === APP_ID));
   if (!ms.length) throw new Error(`Dieses Konto hat (noch) keinen Betrieb in ${APP.name}. Legen Sie einen an oder nutzen Sie als Mitarbeiter den Einladungslink.`);
   const m = ms.find(x => x.role === 'chef') || ms[0];
   let raw; try { raw = await openC(s.uk, m.wrapped_key, 'hp-cdk'); } catch { throw new Error('Der Betriebsschlüssel konnte nicht entschlüsselt werden.'); }
   await useCdk(raw);
   Object.assign(cloud, { cid: m.company_id, cname: (m.companies && m.companies.name) || 'Betrieb', sync: !(m.companies && m.companies.sync === false), role: m.role, name: m.name_enc ? await decName(m.name_enc) : '' });
+  if (m.companies) setLicense(m.companies);
   return ms.length;
 }
 async function cloudRegister(d) {
@@ -3799,7 +3805,7 @@ async function cloudRegister(d) {
   const raw = rand(32); await useCdk(raw);
   const code = newRecoveryCode();
   const cid = await rpc('create_company', { p_name: S(d.company, 120).trim(), p_wrapped: await sealC(s.uk, raw, 'hp-cdk'), p_recovery: await sealC(await recoveryKey(code), raw, 'hp-recovery'), p_member_name: await encName(d.name), p_check: await recoveryCheck(code) });
-  Object.assign(cloud, { cid, cname: S(d.company, 120).trim(), sync: false, role: 'chef', name: S(d.name, 100).trim() });
+  Object.assign(cloud, { cid, cname: S(d.company, 120).trim(), sync: false, role: 'chef', name: S(d.name, 100).trim(), license: '', seats: 3, created: new Date().toISOString(), trialUntil: '' });
   return code;
 }
 function joinParam() {
@@ -3921,7 +3927,7 @@ function cloudCard() {
   if (!cloudOn()) return html`<section class="card"><h2>${icon('users')} Konto & Team</h2>
     <p class="muted">Dieses Gerät ist mit keinem Konto verbunden. Legen Sie Ihr Konto an – Ihre Daten bleiben dabei auf diesem Gerät. Den Team-Abgleich für mehrere Geräte und Mitarbeiter können Sie danach einschalten.</p>
     <div class="row-actions"><button class="btn primary" data-act="cloud-create">${icon('plus')} Konto anlegen</button><button class="btn" data-act="cloud-switch">Mit bestehendem Konto anmelden …</button></div></section>`;
-  return html`<section class="card"><div class="card-head"><h2>${icon('users')} Konto & Team</h2><span class="badge ok">${ROLES[cloud.role]}</span></div>
+  return html`<section class="card"><div class="card-head"><h2>${icon('users')} Konto & Team</h2><span class="badge ok">${ROLES[cloud.role]}</span></div>${licLine()}
     <div class="kv"><span>Betrieb</span><strong>${cloud.cname}</strong></div><div class="kv"><span>Konto</span><strong>${cloud.email}</strong></div>
     <div id="cloud-status">${cloudStatusTpl()}</div>
     ${syncTpl()}
@@ -6108,6 +6114,62 @@ ACTIONS['pay-sheet'] = d => {
     <p>Ist ${h(r.ist)} Std · Soll ${h(r.soll)} Std · Feiertage ${h(r.holH)} Std · Urlaub ${r.abs.urlaub.days} T · Krank ${r.abs.krank.days} T · Schlechtwetter ${h(r.abs.sw.hours)} Std · Saldo ${r.saldo > 0 ? '+' : ''}${h(r.saldo)} Std</p>
     <div class="sign"><p>____________________________<br>Datum, Unterschrift Mitarbeiter</p><p>____________________________<br>Datum, Unterschrift Arbeitgeber</p></div></div>`);
 };
+
+// ---- 24_license.js ----
+// ===================== Lizenz & 7-Tage-Testphase (gleich in HandwerkerPilot und StagePilot) =====================
+// Der Server führt license/seats/trial_until; die App merkt sich den letzten Stand (auch offline).
+// Testphase: bis trial_until (falls vom Betreiber gesetzt, z. B. verlängert), sonst 7 Tage ab Anlage des Betriebs.
+// Nach Ablauf der Testphase: Daten bleiben vollständig lesbar, drucken, exportieren und sichern geht weiter – nur Ändern ist gesperrt.
+const TRIAL_DAYS = 7;
+const PRICES = Object.freeze({ solo: 349, betrieb: 749, seat: 79 });
+const LIC_COLS = 'license,seats,created_at,trial_until';
+const PLAN_TEXT = APP_ID === 'stagepilot'
+  ? { solo: 'Für DJs und Einzelunternehmer.', betrieb: 'Für Verleiher und Technik-Firmen mit Team.' }
+  : { solo: 'Für Einzelunternehmer und Meister, die alles selbst machen.', betrieb: 'Für Betriebe mit Büro und Mitarbeitern auf der Baustelle.' };
+function setLicense(c) { if (!cloud || !c) return; cloud.license = c.license === 'solo' || c.license === 'betrieb' ? c.license : ''; cloud.seats = Number.isInteger(c.seats) ? c.seats : 3; if (c.created_at) cloud.created = c.created_at; if ('trial_until' in c) cloud.trialUntil = c.trial_until || ''; }
+const licSig = () => cloud ? [cloud.license, cloud.seats, cloud.created, cloud.trialUntil].join('|') : '';
+function licState() {
+  if (!cloudOn()) return { mode: 'none' };
+  if (cloud.license) return { mode: 'licensed', plan: cloud.license, seats: cloud.seats };
+  const start = Date.parse(cloud.created || '') || Date.now(), end = Date.parse(cloud.trialUntil || '') || start + TRIAL_DAYS * 864e5, left = Math.ceil((end - Date.now()) / 864e5);
+  return { mode: left > 0 ? 'trial' : 'expired', left: Math.max(0, left), end: new Date(end).toISOString() };
+}
+const licLocked = () => licState().mode === 'expired';
+const PLAN_NAME = { solo: 'Solo', betrieb: 'Betrieb' };
+const licMail = plan => `mailto:${VENDOR.security}?subject=${encodeURIComponent(`${APP.name}-Lizenz: ${PLAN_NAME[plan] || plan}`)}&body=${encodeURIComponent(`Hallo,\n\nich möchte für meinen Betrieb „${cloud ? cloud.cname : ''}“ die ${APP.name}-Lizenz „${PLAN_NAME[plan] || plan}“ erwerben.\n\nRechnungsanschrift:\n\n\nViele Grüße`)}`;
+const licenseBanner = () => {
+  const l = licState();
+  if (l.mode === 'trial') return html`<div class="alert ${l.left <= 2 ? 'warn' : 'info'} lic-banner"><p><strong>Testphase: noch ${l.left} Tag${l.left === 1 ? '' : 'e'}</strong> (bis ${fmtD(l.end.slice(0, 10))}). Alle Funktionen sind freigeschaltet. Danach bleiben Ihre Daten lesbar, bis Sie eine Lizenz erwerben.</p><div class="row-actions"><button class="btn small" data-act="license-info">Lizenz & Preise</button></div></div>`;
+  if (l.mode === 'expired') return html`<div class="alert danger lic-banner"><p><strong>Die Testphase ist abgelaufen.</strong> Ihre Daten sind sicher und bleiben lesbar – drucken, exportieren und sichern funktioniert weiter. Zum Weiterarbeiten erwerben Sie bitte eine Lizenz (einmalig, kein Abo).</p><div class="row-actions"><button class="btn primary small" data-act="license-info">Lizenz erwerben</button><button class="btn small" data-act="license-check">Freischaltung prüfen</button></div></div>`;
+  return '';
+};
+ACTIONS['license-info'] = async () => {
+  const l = licState(), plan = (p, title, price, sub, items) => html`<div class="lic-plan"><h3>${title}</h3><p class="lic-price">${price} €<span class="small muted"> einmalig zzgl. MwSt.</span></p><p class="small muted">${sub}</p><ul class="small">${items.map(i => html`<li>${i}</li>`)}</ul>${isChef() && l.mode !== 'licensed' ? html`<a class="btn ${p === 'betrieb' ? 'primary' : ''}" href="${licMail(p)}">${title} anfragen</a>` : ''}</div>`;
+  await modal({ title: l.mode === 'licensed' ? `Lizenz: ${PLAN_NAME[l.plan]}` : 'Lizenz & Preise', wide: true, noFooter: l.mode === 'licensed', cancel: 'Schließen', submit: 'Freischaltung prüfen',
+    body: html`${l.mode === 'licensed' ? html`<p>Ihr Betrieb ist dauerhaft freigeschaltet (${PLAN_NAME[l.plan]}${l.plan === 'betrieb' ? `, ${l.seats} Mitarbeiter-Zugänge` : ''}). Updates und Sicherheitsupdates bis ${VENDOR.supportUntil}.</p>` : html`<p>Einmal zahlen, dauerhaft nutzen – keine Monatsgebühr. Alle Funktionen in jeder Lizenz. Nach der Anfrage erhalten Sie eine Rechnung; nach Zahlungseingang schalten wir Ihren Betrieb frei – Ihre Daten bleiben dabei unverändert.</p>`}
+      <div class="lic-plans">${plan('solo', 'Solo', PRICES.solo, PLAN_TEXT.solo, ['Alle Funktionen', '1 Inhaber auf allen eigenen Geräten', `Updates bis ${VENDOR.supportUntil}`, 'Support per E-Mail'])}
+      ${plan('betrieb', 'Betrieb', PRICES.betrieb, PLAN_TEXT.betrieb, ['Alles aus Solo', 'Chef- und Büro-Zugang plus 3 Mitarbeiter', 'Team-Abgleich, Ende-zu-Ende verschlüsselt', `Weitere Mitarbeiter je ${PRICES.seat} € einmalig`])}</div>
+      ${isChef() ? '' : html`<p class="small muted">Die Lizenz erwirbt der Inhaber des Betriebs.</p>`}<p class="small muted">Alle Preise zzgl. gesetzlicher MwSt.</p>` }).then(r => { if (r) ACTIONS['license-check'](); });
+};
+ACTIONS['license-check'] = async () => {
+  if (!cloudOn()) return; toast('Freischaltung wird geprüft …', 'info');
+  try { const co = await api(`companies?id=eq.${cloud.cid}&select=${LIC_COLS}`); if (co[0]) setLicense(co[0]); await cloudPersist(); }
+  catch { toast('Keine Verbindung zum Server. Bitte später erneut versuchen.', 'error'); return; }
+  rerender(); toast(cloud.license ? `Freigeschaltet: ${PLAN_NAME[cloud.license]} ✓` : 'Noch keine Lizenz hinterlegt.', cloud.license ? 'success' : 'info');
+};
+// Sperre nach Ablauf: alles, was Daten ändert, wird abgefangen (Erfassungsphase, vor den normalen Handlern)
+const LIC_OK_ACT = /^(nav-|license-|cloud-logout|cloud-switch|lock|unlock|theme|tone|account-delete|company-delete|backup|export|restore-file|pv-|pdf|print|search|help|demo-|order-tab|gear-csv-out|inv-labels|inv-scan|count-print|scan-cam)|-(print|pdf|csv-out|export|close|more|toggle)$/;
+const LIC_OK_CHANGE = /(-q|-cat|-s|-filter|-sort|-tab|-view|tone|theme)$/;
+const licBlock = (e, name, re) => {
+  if (!licLocked() || !name || re.test(name)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.type === 'change' && e.target && 'value' in e.target) rerender();
+  toast('Die Testphase ist abgelaufen – Änderungen sind erst nach dem Lizenzkauf möglich.', 'error');
+};
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act]'); if (b && !b.closest('dialog')) licBlock(e, b.dataset.act, LIC_OK_ACT); }, true);
+document.addEventListener('change', e => { const el = e.target.closest && e.target.closest('[data-change]'); if (el) licBlock(e, el.dataset.change, LIC_OK_CHANGE); }, true);
+document.addEventListener('submit', e => { const f = e.target.closest && e.target.closest('form[data-form]'); if (f && !/^(unlock|login|cloud-|search)/.test(f.dataset.form)) licBlock(e, f.dataset.form, /^$/); }, true);
+const licLine = () => { const l = licState(); return html`<p class="small lic-line">Lizenz: <strong>${l.mode === 'licensed' ? PLAN_NAME[l.plan] + (l.plan === 'betrieb' ? ` · ${l.seats} Mitarbeiter-Zugänge` : '') : l.mode === 'trial' ? `Testphase, noch ${l.left} Tag${l.left === 1 ? '' : 'e'}` : 'Testphase abgelaufen'}</strong> <button class="link-btn" data-act="license-info">${l.mode === 'licensed' ? 'Details' : 'Lizenz & Preise'}</button></p>`; };
 
 // ---- 99_boot.js ----
 // ===================== Start =====================
