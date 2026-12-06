@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BU05yLpsc00cwjGZRZ3zA9ntlrozKuM4UnuOFUX8Xnw='; style-src 'sha256-kvopX7O/JjLO9mgFXOxbEcgjr4yW6KRAOoJ4rP2n0D8='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Nlbg+VLT1qoeuI4OYpL7UbudaUJo3K6XxjsuclriWzk='; style-src 'sha256-CZKnZEu4EKTE8rovblN70+OXFftvBllbRA8j2TgHNz0='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -679,6 +679,8 @@ tr.click-row{cursor:pointer}tr.click-row:hover td{background:rgba(255,255,255,.0
 /* 1.0.17: PLZ und Ort getrennt */
 .zip-city{display:grid;grid-template-columns:6.5em 1fr;gap:10px}
 .zip-city>div{min-width:0}
+/* 1.0.18: Foto wird vom Server geladen */
+img.ph-wait{min-height:90px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 10px,transparent 10px 20px);color:var(--muted);font-size:12px}
 </style>
 </head>
 <body class="gated">
@@ -702,7 +704,7 @@ tr.click-row{cursor:pointer}tr.click-row:hover td{background:rgba(255,255,255,.0
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.17', build: '2026-12-06', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.18', build: '2026-12-06', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -966,7 +968,7 @@ function persist() {
     lastSaveError = null; setSaveStatus('saved');
     if (bc) bc.postMessage({ t: 'saved', from: TAB });
     renderSaveAlert();
-    cloudOnSaved();
+    cloudOnSaved(); setTimeout(autoVersionTick, 0);
     return true;
   }).catch(err => {
     console.error(err); lastSaveError = err; setSaveStatus('error'); renderSaveAlert();
@@ -1168,7 +1170,7 @@ function renderView() {
   document.title = `${TITLES[name] || ''} · HandwerkerPilot`;
   afterRender(); applyCoLogo();
   if (name === 'settings') { renderStorageInfo(); renderTeamBox(); }
-  if (name === 'backup') renderSnapshotBox();
+  if (name === 'backup') { renderSnapshotBox(); renderAutoVersions(); renderAutoFolder(); }
   updateTimerChip(); renderCloudChip();
 }
 // Nach einer Datenänderung neu zeichnen und Fokus möglichst erhalten (Tastaturbedienung).
@@ -1196,7 +1198,7 @@ function afterRender(root = document) {
   root.querySelectorAll('[data-w]').forEach(el => { el.style.width = Math.max(0, Math.min(100, Number(el.dataset.w) || 0)) + '%'; });
   root.querySelectorAll('img[data-photo]').forEach(img => {
     if (img.getAttribute('src')) return;
-    photoUrl(img.dataset.photo).then(u => { if (u) img.src = u; else img.alt = 'Foto nicht gefunden'; }).catch(() => { img.alt = 'Foto nicht lesbar'; });
+    photoUrl(img.dataset.photo).then(u => { if (u) img.src = u; else if (photoPending(img.dataset.photo)) { img.alt = 'Foto wird vom Server geladen …'; img.classList.add('ph-wait'); } else img.alt = 'Foto nicht gefunden'; }).catch(() => { img.alt = 'Foto nicht lesbar'; });
   });
   renderSaveAlert();
 }
@@ -1415,7 +1417,7 @@ function photosTpl(o) {
   return html`<div class="card-head"><h2>Fotodokumentation</h2><span class="badge">${ps.length} Foto${ps.length === 1 ? '' : 's'}</span></div>
   <div class="photo-form" data-order="${o.id}"><div class="fields"><div><label for="pc-${o.id}">Phase</label><select id="pc-${o.id}" name="category">${CATS.map(c => html`<option ${c === ui.lastCat ? 'selected' : ''}>${c}</option>`)}</select></div><div><label for="pn-${o.id}">Notiz zu den Fotos (optional)</label><input id="pn-${o.id}" name="note" maxlength="300" placeholder="Was zeigen die Bilder?"></div></div>
   <div class="photo-buttons"><label class="btn primary file-btn">${icon('camera')} Foto aufnehmen<input type="file" accept="image/*" capture="environment" data-change="photo-files" data-order="${o.id}"></label><label class="btn file-btn">Aus Galerie / Dateien wählen<input type="file" accept="image/*" multiple data-change="photo-files" data-order="${o.id}"></label></div>
-  <p class="hint">Fotos werden verkleinert, Standort- und Kameradaten (EXIF) entfernt und ${dek ? 'verschlüsselt ' : ''}nur auf diesem Gerät gespeichert.</p><div class="photo-status" role="status" aria-live="polite"></div></div>
+  <p class="hint">Fotos werden verkleinert, Standort- und Kameradaten (EXIF) entfernt und ${cloudOn() ? 'Ende-zu-Ende-verschlüsselt mit dem Team abgeglichen' : `${dek ? 'verschlüsselt ' : ''}nur auf diesem Gerät gespeichert`}.</p><div class="photo-status" role="status" aria-live="polite"></div></div>
   ${CATS.map(cat => { const items = ps.filter(p => p.category === cat); return html`<h3 class="phase">${cat} (${items.length})</h3>${items.length ? html`<div class="gallery">${items.map(photoCard)}</div>` : html`<p class="muted small">Noch keine Fotos in dieser Phase.</p>`}`; })}`;
 }
 function pageHead(title, sub, actions = '') { return html`<div class="topline"><div><h1>${title}</h1>${sub ? html`<p class="sub">${sub}</p>` : ''}</div>${actions ? html`<div class="actions">${actions}</div>` : ''}</div><div id="save-alert"></div>`; }
@@ -1437,7 +1439,7 @@ ROUTES.dashboard = () => {
   const metric = (label, value, goTo, warn, link, filter = '') => html`<button class="metric ${warn ? 'warn' : ''}" data-go="${goTo}" data-filter="${filter}"><span class="metric-label">${label}</span><span class="metric-value">${value}</span><span class="metric-link">${link} →</span></button>`;
   const stat = (label, value) => html`<div class="metric static"><span class="metric-label">${label}</span><span class="metric-value">${value}</span></div>`;
   return html`${pageHead(`${greet}${owner ? ', ' + owner : ''}!`, fmtLong(new Date()), newOrderBtn())}
-  ${backupDue() ? html`<div class="alert warn"><p><strong>Backup empfohlen:</strong> ${st.settings.lastBackupAt ? `Die letzte Sicherung ist ${daysSince(st.settings.lastBackupAt)} Tage alt.` : 'Es wurde noch kein Backup erstellt.'} Ihre Daten liegen nur auf diesem Gerät.</p><button class="btn small" data-go="backup">Jetzt sichern</button></div>` : ''}
+  ${abBanner()}${backupDue() ? html`<div class="alert warn"><p><strong>Backup empfohlen:</strong> ${st.settings.lastBackupAt ? `Die letzte Sicherung ist ${daysSince(st.settings.lastBackupAt)} Tage alt.` : 'Es wurde noch kein Backup erstellt.'} Ihre Daten liegen nur auf diesem Gerät.</p><button class="btn small" data-go="backup">Jetzt sichern</button></div>` : ''}
   ${isEmpty ? html`<section class="card"><h2>Willkommen bei HandwerkerPilot 👋</h2><p class="muted">In drei Schritten startklar:</p><ol class="steps"><li><a href="#/settings">Betriebsdaten eintragen</a> – erscheinen auf Ausdrucken und Berichten.</li><li><a href="#/customers">Ersten Kunden anlegen</a>.</li><li>Einen Auftrag anlegen und Checkliste, Aufgaben und Fotos zuordnen.</li></ol><div class="row-actions"><button class="btn primary" data-act="customer-new">${icon('plus')} Ersten Kunden anlegen</button><button class="btn ghost" data-act="demo-load">Mit Beispieldaten ausprobieren</button></div></section>` : ''}
   <div class="metrics">${metric('Aktive Baustellen', active.length, 'sites', false, 'Baustellen ansehen')}${metric('Offene Angebote / pausiert', planned.length, 'orders', false, 'Aufträge ansehen')}${metric('Offene Aufgaben', open.length, 'tasks', false, 'Aufgaben ansehen')}${metric('Überfällige Aufgaben', over.length, 'tasks', over.length > 0, 'Jetzt prüfen')}</div>
   <div class="metrics">${isWorker() ? stat('Kunden', st.customers.length) : metric('Kunden', st.customers.length, 'customers', false, 'Kunden ansehen')}${metric('Offene Checklisten', cls.length, 'checklists', false, 'Checklisten ansehen')}${metric('Termine nächste 7 Tage', events.length, 'plan', false, 'Wochenplan ansehen')}${metric('Abgeschlossene Aufträge', done.length, 'orders', false, 'Erledigte ansehen', 'Erledigt')}</div>
@@ -1590,7 +1592,11 @@ ROUTES.backup = () => {
       <div class="row-actions"><button class="btn primary" data-act="restore">Sicherung prüfen & wiederherstellen</button></div>
       <p class="hint">Der aktuelle Stand wird vor dem Ersetzen als interne Sicherheitskopie aufbewahrt und kann mit einem Klick zurückgeholt werden.</p></section>
   </div>
-  <section class="card"><h2>Gut zu wissen</h2><ul class="ok-list"><li>Die Daten liegen ausschließlich in diesem Browser auf diesem Gerät – es gibt keine Cloud und keine Übertragung an den Hersteller.</li><li>Speichern Sie Backups zusätzlich auf einem USB-Stick, einer externen Festplatte oder im Firmen-Netzlaufwerk.</li><li>Ohne das Backup-Passwort kann niemand – auch nicht der Hersteller – ein verschlüsseltes Backup öffnen.</li><li>Ein Backup kann auf einem neuen Gerät wiederhergestellt werden (Gerätewechsel).</li></ul></section>`;
+  <div class="grid2">
+    <section class="card"><h2>${icon('clock')} Automatisch in einen Ordner sichern</h2><div id="auto-folder"></div></section>
+    <section class="card"><h2>${icon('undo')} Tagesversionen auf diesem Gerät</h2><p class="muted small">Jeden Tag wird der Datenstand automatisch verschlüsselt aufbewahrt (${AUTO_KEEP} Tage). Damit holen Sie versehentlich Gelöschtes zurück. Fotos werden nicht doppelt gespeichert.</p><div id="auto-versions"></div></section>
+  </div>
+  <section class="card"><h2>Gut zu wissen</h2><ul class="ok-list"><li>${cloudOn() ? 'Im Team-Betrieb liegen die Daten zusätzlich Ende-zu-Ende-verschlüsselt auf dem Server des Betriebs. Ein eigenes Backup schützt trotzdem vor Bedienfehlern und Datenverlust.' : 'Die Daten liegen ausschließlich in diesem Browser auf diesem Gerät – es gibt keine Cloud und keine Übertragung an den Hersteller.'}</li><li>Speichern Sie Backups zusätzlich auf einem USB-Stick, einer externen Festplatte oder im Firmen-Netzlaufwerk.</li><li>Ohne das Backup-Passwort kann niemand – auch nicht der Hersteller – ein verschlüsseltes Backup öffnen.</li><li>Ein Backup kann auf einem neuen Gerät wiederhergestellt werden (Gerätewechsel).</li></ul></section>`;
 };
 
 // ===================== Einstellungen =====================
@@ -2137,10 +2143,10 @@ ACTIONS['storage-persist'] = async () => { const ok = await requestPersistentSto
 // Verschlüsselt/entschlüsselt alle Datensätze atomar neu (beim Ein-/Ausschalten des Passwortschutzes)
 async function rewriteAll(newKey, newMeta) {
   await saveChain;
-  const keys = (await idbKeys()).filter(k => k !== 'meta'), out = [];
+  const keys = (await idbKeys()).filter(k => k !== 'meta' && k !== 'autobackup'), out = [];
   for (const k of keys) {
     const v = await idbGet(k);
-    if (k === 'snapshot') out.push([k, { at: v.at, state: await sealWith(newKey, await unseal(v.state)) }]);
+    if (k === 'snapshot' || String(k).startsWith('auto:')) out.push([k, { ...v, state: await sealWith(newKey, await unseal(v.state)) }]);
     else out.push([k, await sealWith(newKey, await unseal(v))]);
   }
   await tx('readwrite', s => { for (const [k, v] of out) s.put(v, k); s.put(newMeta, 'meta'); });
@@ -2343,7 +2349,7 @@ async function openData() {
   await loadSnapshotIds();
   blockSaves = false; lastActive = Date.now();
   hideGate(); updateChrome(); setSaveStatus('saved'); renderView();
-  cleanupOrphans(); cloudStart();
+  cleanupOrphans(); cloudStart(); autoBackupStart();
 }
 if (bc) bc.onmessage = async e => {
   const m = e.data || {}; if (m.from === TAB) return;
@@ -3373,7 +3379,8 @@ function cloudForget() { cloud = null; cdkKey = null; clearTimeout(syncTimer); s
 const DEVICE_SETTINGS = ['autoLockMin', 'backupDays', 'lastBackupAt'];
 const CORE = ['id', 'number', 'title', 'type', 'status', 'priority', 'address', 'start', 'end', 'description', 'checklist', 'plannedHours', 'rooms', 'diary', 'defects', 'createdAt', 'updatedAt'];
 const OFFICE = ['customerId', 'value', 'offer', 'materials', 'bought', 'acceptance', 'invoices'];
-const KORD = { settings: 0, catalog: 1, customer: 2, order: 3, office: 4, task: 5, time: 6 };
+const KORD = { settings: 0, catalog: 1, customer: 2, order: 3, office: 4, task: 5, time: 6, photo: 7 };
+const PHOTO_META = ['id', 'orderId', 'category', 'note', 'name', 'date', 'size'];
 const pick = (o, keys) => { const r = {}; for (const k of keys) r[k] = o[k] === undefined ? null : o[k]; return r; };
 async function extract() {
   const out = new Map(), me = cloud.uid, office = isOffice();
@@ -3391,6 +3398,7 @@ async function extract() {
     if (office) put(await rid(o.id + ':office'), 'office', r, null, { orderId: o.id, ...pick(o, OFFICE) });
   }
   for (const t of state.tasks) { if (!office && !t.orderId) continue; put(await rid(t.id), 'task', t.orderId ? await rid(t.orderId) : null, null, t); }
+  for (const p of state.photos) { const orid = await rid(p.orderId); if (!office && !cloud.recs[orid]) continue; put(await rid(p.id), 'photo', orid, null, pick(p, PHOTO_META)); }
   const members = new Set(cloud.members.map(m => m.id));
   for (const t of state.time) { if (!office && t.employeeId !== me) continue; put(await rid(t.id), 'time', t.orderId ? await rid(t.orderId) : null, members.has(t.employeeId) ? t.employeeId : me, t); }
   return out;
@@ -3428,6 +3436,10 @@ function applyPut(kind, d) {
       if (s.orderId && !ord(s.orderId)) s.orderId = '';
       replaceById(state.tasks, s); return true;
     }
+    case 'photo': {
+      const s = sanitizeState({ orders: [{ id: d.orderId }], photos: [d] }).photos[0]; if (!s || !ord(s.orderId)) return false;
+      replaceById(state.photos, s); return true;
+    }
     case 'time': {
       if (typeof d.employeeId !== 'string' || !ID(d.employeeId)) return false;
       addEmployee(d.employeeId, (cloud.members.find(m => m.id === d.employeeId) || {}).name);
@@ -3449,6 +3461,7 @@ function applyDel(kind, id) {
     if (isWorker()) state.time = state.time.filter(t => t.orderId !== id);
   } else if (kind === 'task') state.tasks = state.tasks.filter(t => t.id !== id);
   else if (kind === 'time') state.time = state.time.filter(t => t.id !== id);
+  else if (kind === 'photo') { if (state.photos.some(p => p.id === id)) removedPhotos.push(id); state.photos = state.photos.filter(p => p.id !== id); }
 }
 // Zusammenführen bei gleichzeitiger Änderung: Listen mit IDs werden vereinigt, sonst gewinnt dieses Gerät.
 function mergeVal(l, r) {
@@ -3563,6 +3576,43 @@ async function push() {
   for (let i = 0; i < patches.length; i += 4) await Promise.all(patches.slice(i, i + 4).map(patchOne));
   return { sent: posts.length + patches.length, rejected };
 }
+// ---------- Fotos: Bilder Ende-zu-Ende-verschlüsselt hoch- und herunterladen ----------
+// cloud.blobs: Foto-Datensätze, deren Bild bereits auf dem Server liegt (von diesem oder einem anderen Gerät).
+const blobAad = r => `${cloud.cid}|photo-bin|${r}`;
+let photoFetchFail = new Map();
+async function syncPhotoBlobs() {
+  cloud.blobs = cloud.blobs || {};
+  const keys = new Set(await idbKeys()), up = [], down = [];
+  for (const p of state.photos) {
+    const r = await rid(p.id), rec = cloud.recs[r];
+    if (!rec || rec.d || rec.rej || rec.h === '-') continue; // Datensatz noch nicht (erfolgreich) auf dem Server
+    const local = keys.has('photo:' + p.id);
+    if (local && !cloud.blobs[r]) up.push({ p, r });
+    else if (!local && (photoFetchFail.get(p.id) || 0) < Date.now()) down.push({ p, r });
+  }
+  let n = 0;
+  for (const { p, r } of up) {
+    setCloud('sync', `Foto ${++n} / ${up.length} wird hochgeladen`);
+    let bytes; try { bytes = await unseal(await idbGet('photo:' + p.id)); } catch { continue; }
+    try { await api('photo_blobs', { method: 'POST', body: { id: r, company_id: cloud.cid, order_id: await rid(p.orderId), data: await sealC(cdkKey, bytes, blobAad(r)) }, prefer: 'return=minimal' }); cloud.blobs[r] = 1; }
+    catch (e) { if (e.status === 409) cloud.blobs[r] = 1; else if (e.kind !== 'http' || e.status >= 500 || e.status === 401) throw e; }
+  }
+  let got = 0;
+  for (let i = 0; i < down.length; i += 4) {
+    const chunk = down.slice(i, i + 4);
+    setCloud('sync', `Fotos werden geladen (${Math.min(i + 4, down.length)} / ${down.length})`);
+    const rows = await api(`photo_blobs?select=id,data&id=in.(${chunk.map(x => x.r).join(',')})`);
+    const byId = new Map(rows.map(x => [x.id, x.data]));
+    for (const { p, r } of chunk) {
+      const c = byId.get(r);
+      if (!c) { photoFetchFail.set(p.id, Date.now() + 5 * 60000); continue; } // noch nicht hochgeladen – später erneut
+      try { const bytes = await openC(cdkKey, c, blobAad(r)); if (bytes[0] !== 0xFF || bytes[1] !== 0xD8) throw new Error('kein JPEG'); await idbPut('photo:' + p.id, await seal(bytes)); cloud.blobs[r] = 1; got++; }
+      catch (e) { console.warn('Foto nicht lesbar', p.id, e); photoFetchFail.set(p.id, Date.now() + 60 * 60000); }
+    }
+  }
+  if (got && !dlg.open && !document.body.classList.contains('printing')) rerender();
+}
+const photoPending = id => cloudOn() && state && state.photos.some(p => p.id === id);
 function cloudOnSaved() {
   if (!cloudOn() || cloudQuiet) return;
   if (cloudStatus !== 'login' && cloudStatus !== 'revoked') setCloud(navigator.onLine === false ? 'offline' : 'pending');
@@ -3582,6 +3632,7 @@ async function cloudSync(opt = {}) {
     const res = await pull(full || info.assignChanged); if (full || info.assignChanged) fullAt = Date.now();
     if (res.changed) { cloudQuiet = true; await persist(); cloudQuiet = false; if (removedPhotos.length) deletePhotoData(removedPhotos.splice(0)); }
     const p = await push();
+    await syncPhotoBlobs();
     cloud.lastOk = nowISO(); cloud.rejected = p.rejected;
     await cloudPersist();
     setCloud('ok');
@@ -3896,7 +3947,7 @@ function assignCard(o) {
   const on = new Set(cloud.assign.filter(a => a.order_id === r).map(a => a.user_id));
   if (Date.now() - membersAt > 20000) setTimeout(() => cloudSync({ members: true }), 0); // Teamliste aktuell halten
   return html`<section class="card"><div class="card-head"><h2>${icon('users')} Team auf dieser Baustelle</h2><span class="badge">${on.size} zugewiesen</span></div>
-    ${workers.length ? html`<p class="muted small">Zugewiesene Mitarbeiter sehen diesen Auftrag mit Aufgaben, Checkliste, Aufmaß, Bautagebuch und Mängeln und können ihre Zeiten darauf buchen. Preise und Kundendaten bleiben verborgen.</p>
+    ${workers.length ? html`<p class="muted small">Zugewiesene Mitarbeiter sehen diesen Auftrag mit Aufgaben, Checkliste, Aufmaß, Bautagebuch, Fotos und Mängeln und können ihre Zeiten darauf buchen. Preise und Kundendaten bleiben verborgen.</p>
     <div class="check-grid">${workers.map(m => html`<label class="check plain"><input type="checkbox" data-change="assign-toggle" data-order="${o.id}" data-id="${m.id}" ${on.has(m.id) ? 'checked' : ''}><span>${m.name}</span></label>`)}</div>`
     : html`<p class="muted small">Noch keine Mitarbeiter im Team. ${isChef() ? html`<a href="#/settings">Mitarbeiter einladen</a>` : 'Der Chef kann Mitarbeiter einladen.'}</p>`}</section>`;
 }
@@ -5017,6 +5068,132 @@ async function recoveryHint() {
   try { if (await rpc('recovery_ready', { p_company: cloud.cid })) return ''; } catch { return ''; }
   return html`<div class="alert warn mt"><p><strong>Bitte einmal einen neuen Wiederherstellungsschlüssel erzeugen.</strong> Nur damit können Sie Ihr Chef-Passwort zurücksetzen, falls Sie es vergessen.</p><button class="btn small" data-act="recovery-new">Neuen Schlüssel erzeugen …</button></div>`;
 }
+
+// ---- 16_autobackup.js ----
+// ===================== Automatische Sicherung =====================
+// 1) Tagesversionen: Einmal pro Tag wird der Datenstand verschlüsselt auf dem Gerät abgelegt (14 Tage).
+//    Schützt vor Bedienfehlern (versehentlich gelöscht/überschrieben) – nicht vor Geräteverlust.
+// 2) Sicherungsordner (Chrome/Edge am PC): täglich eine verschlüsselte Sicherungsdatei in einen gewählten Ordner
+//    (z. B. USB-Stick, NAS, OneDrive). Der Schlüssel dafür liegt nur zum Verschlüsseln im Gerät (nicht auslesbar),
+//    entschlüsseln lässt sich die Datei nur mit dem Backup-Passwort.
+const AUTO_KEEP = 14, AUTO_FILES = 30, AUTO_PREFIX = 'HandwerkerPilot_Auto_';
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const hasData = st => st && (st.orders.length || st.customers.length || st.tasks.length);
+let autoDay = '', autoBusy = false, abNeedPerm = false;
+
+async function autoVersionTick() {
+  if (blockSaves || !state || !hasData(state) || autoBusy) return;
+  const today = 'auto:' + dayKey(); if (autoDay === today) return;
+  autoBusy = true;
+  try {
+    await saveChain;
+    const keys = (await idbKeys()).filter(k => typeof k === 'string' && k.startsWith('auto:')).sort();
+    if (!keys.includes(today)) {
+      const counts = { customers: state.customers.length, orders: state.orders.length, tasks: state.tasks.length, photos: state.photos.length, invoices: state.orders.reduce((n, o) => n + (o.invoices || []).length, 0) };
+      await idbPut(today, { at: nowISO(), counts, state: await seal(enc.encode(JSON.stringify({ ...state, audit: [] }))) });
+      keys.push(today);
+    }
+    const old = keys.slice(0, Math.max(0, keys.length - AUTO_KEEP));
+    if (old.length) await tx('readwrite', s => { old.forEach(k => s.delete(k)); });
+    autoDay = today;
+  } catch (e) { console.warn('Tagesversion nicht gespeichert', e); }
+  finally { autoBusy = false; }
+}
+async function autoVersions() {
+  const keys = (await idbKeys()).filter(k => typeof k === 'string' && k.startsWith('auto:')).sort().reverse(), out = [];
+  for (const k of keys) { const v = await idbGet(k); if (v) out.push({ key: k, at: v.at, counts: v.counts || {} }); }
+  return out;
+}
+async function renderAutoVersions() {
+  const host = $('#auto-versions'); if (!host) return;
+  const list = await autoVersions().catch(() => []);
+  render(host, list.length ? html`<table class="calc"><thead><tr><th>Stand vom</th><th>Inhalt</th><th></th></tr></thead><tbody>${list.map(v => html`<tr><td>${fmtDT(v.at)}</td><td class="small">${v.counts.customers || 0} Kunden · ${v.counts.orders || 0} Aufträge · ${v.counts.invoices || 0} Rechnungen</td><td class="num"><button class="btn small" data-act="auto-restore" data-key="${v.key}">Zurückholen …</button></td></tr>`)}</tbody></table>`
+    : html`<p class="muted small">Noch keine Tagesversion vorhanden. Die erste wird heute beim nächsten Speichern angelegt.</p>`);
+  afterRender(host);
+}
+ACTIONS['auto-restore'] = async d => {
+  const v = await idbGet(d.key); if (!v) return;
+  const prev = sanitizeState(JSON.parse(dec.decode(await unseal(v.state))));
+  const have = new Set(await idbKeys()); prev.photos = prev.photos.filter(p => have.has('photo:' + p.id));
+  if (!await confirmDlg({ title: 'Stand zurückholen?', confirm: 'Zurückholen', danger: true,
+    message: `Der Datenstand vom ${fmtDT(v.at)} ersetzt den aktuellen Stand (${prev.customers.length} Kunden, ${prev.orders.length} Aufträge).\n\nDer aktuelle Stand wird vorher als Sicherheitskopie aufbewahrt und kann zurückgeholt werden.${cloudOn() ? '\n\nAchtung Team-Betrieb: Der zurückgeholte Stand wird mit dem Team abgeglichen. Was seitdem neu angelegt wurde, wird auch auf den anderen Geräten entfernt.' : ''}` })) return;
+  await applyRestore({ state: prev, photos: new Map(), info: { createdAt: v.at } });
+  toast('Stand zurückgeholt. Bei Bedarf unter Datensicherung rückgängig machen.'); go('#/dashboard');
+};
+
+// ---------- Sicherungsordner ----------
+const folderSupported = () => typeof window.showDirectoryPicker === 'function' && window.isSecureContext;
+const abGet = () => idbGet('autobackup').catch(() => null);
+async function abPermission(cfg, ask) {
+  if (!cfg || !cfg.dir) return 'denied';
+  if (!cfg.dir.queryPermission) return 'granted';
+  let p = await cfg.dir.queryPermission({ mode: 'readwrite' });
+  if (p !== 'granted' && ask) p = await cfg.dir.requestPermission({ mode: 'readwrite' });
+  return p;
+}
+async function abWrite(cfg) {
+  const payload = await backupPayload(!!cfg.photos);
+  const { iv, ct } = await aesEncrypt(cfg.key, enc.encode(payload));
+  const file = { format: 'HandwerkerPilot-Backup', version: 2, app: APP.version, createdAt: nowISO(), encrypted: true, auto: true, kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: cfg.iter, salt: cfg.salt }, cipher: { name: 'AES-GCM', iv: b64(iv) }, data: b64(ct) };
+  const name = `${AUTO_PREFIX}${dayKey()}.json`;
+  const fh = await cfg.dir.getFileHandle(name, { create: true }), w = await fh.createWritable();
+  await w.write(JSON.stringify(file)); await w.close();
+  // Alte automatische Sicherungen aufräumen (nur eigene Dateien)
+  const names = []; for await (const [n, h] of cfg.dir.entries()) if (h.kind === 'file' && n.startsWith(AUTO_PREFIX) && n.endsWith('.json')) names.push(n);
+  names.sort(); for (const n of names.slice(0, Math.max(0, names.length - AUTO_FILES))) await cfg.dir.removeEntry(n).catch(() => {});
+  return name;
+}
+async function autoFolderTick(force = false, ask = false) {
+  if (blockSaves || !state || !hasData(state)) return;
+  const cfg = await abGet(); if (!cfg || !cfg.dir) return;
+  if (!force && cfg.lastAt && Date.now() - Date.parse(cfg.lastAt) < 20 * 3600000) return;
+  let perm; try { perm = await abPermission(cfg, ask); } catch { perm = 'prompt'; }
+  if (perm !== 'granted') { if (!abNeedPerm) { abNeedPerm = true; rerenderSoft(); } return; }
+  abNeedPerm = false;
+  try {
+    const name = await abWrite(cfg);
+    await idbPut('autobackup', { ...cfg, lastAt: nowISO(), lastFile: name, err: '' });
+    state.settings.lastBackupAt = nowISO(); audit('Automatische Sicherung', `${cfg.dirName}/${name}`); persist();
+  } catch (e) {
+    console.warn(e); await idbPut('autobackup', { ...cfg, err: msgOf(e) });
+    if (force) throw new Error('Die Sicherung konnte nicht in den Ordner geschrieben werden: ' + msgOf(e));
+  }
+  rerenderSoft();
+}
+const rerenderSoft = () => { if (state && !dlg.open && !document.body.classList.contains('printing')) rerender(); };
+ACTIONS['ab-setup'] = async () => {
+  if (!folderSupported()) throw new Error('Dieser Browser kann nicht automatisch in einen Ordner speichern. Das geht mit Chrome oder Edge am PC/Mac.');
+  let dir; try { dir = await window.showDirectoryPicker({ id: 'hp-backup', mode: 'readwrite', startIn: 'documents' }); } catch (e) { if (e && e.name === 'AbortError') return; throw e; }
+  const r = await modal({ title: 'Automatische Sicherung einrichten', submit: 'Einrichten',
+    body: html`<p>Ordner: <strong>${dir.name}</strong>. Einmal täglich legt HandwerkerPilot dort eine verschlüsselte Sicherung ab (die letzten ${AUTO_FILES} werden behalten).</p><p class="small muted">Tipp: Ein Ordner auf dem NAS, einem USB-Stick oder in OneDrive/Dropbox schützt auch bei Verlust oder Defekt dieses Geräts.</p>${pwFields('ab', 'Backup-Passwort')}<p class="hint">Dieses Passwort wird nur zum Wiederherstellen benötigt. Bitte notieren – es kann nicht zurückgesetzt werden.</p><label class="check plain mt"><input type="checkbox" name="photos" checked><span>Fotos einschließen</span></label>`,
+    validate: d => { checkNewPw(d); return d; } });
+  if (!r) return;
+  const salt = rand(16), key = await deriveKey(r.pw, salt, KDF_ITER, ['encrypt']);
+  await idbPut('autobackup', { dir, dirName: dir.name, salt: b64(salt), iter: KDF_ITER, key, photos: !!r.photos, lastAt: '', lastFile: '', err: '', createdAt: nowISO() });
+  audit('Automatische Sicherung eingerichtet', dir.name);
+  await autoFolderTick(true, true);
+  toast(`Automatische Sicherung aktiv. Die erste Datei liegt im Ordner „${dir.name}“.`); rerender();
+};
+ACTIONS['ab-now'] = async () => { await autoFolderTick(true, true); const c = await abGet(); if (c && c.lastFile && !c.err) toast(`Gesichert: ${c.dirName}/${c.lastFile}`); };
+ACTIONS['ab-perm'] = async () => { await autoFolderTick(false, true); };
+ACTIONS['ab-off'] = async () => {
+  if (!await confirmDlg({ title: 'Automatische Sicherung ausschalten?', confirm: 'Ausschalten', message: 'Es werden keine weiteren Sicherungsdateien mehr angelegt. Vorhandene Dateien im Ordner bleiben erhalten.' })) return;
+  await tx('readwrite', s => { s.delete('autobackup'); }); abNeedPerm = false; audit('Automatische Sicherung ausgeschaltet'); rerender();
+};
+async function renderAutoFolder() {
+  const host = $('#auto-folder'); if (!host) return;
+  const cfg = await abGet();
+  if (!folderSupported() && !cfg) { render(host, html`<p class="muted small">Automatisch in einen Ordner speichern geht mit Chrome oder Edge am PC/Mac. Auf iPhone, iPad und Android-Handys bitte regelmäßig ein Backup herunterladen${cloudOn() ? ' – im Team-Betrieb liegen Ihre Daten zusätzlich verschlüsselt auf dem Server' : ''}.</p>`); return; }
+  render(host, cfg ? html`<div class="kv"><span>Ordner</span><strong>${cfg.dirName}</strong></div><div class="kv"><span>Letzte Sicherung</span><strong>${cfg.lastAt ? fmtDT(cfg.lastAt) : 'noch keine'}</strong></div>
+    ${cfg.err ? html`<p class="small warn-text">Letzter Versuch fehlgeschlagen: ${cfg.err}</p>` : ''}${abNeedPerm ? html`<div class="alert warn"><p>Der Browser fragt nach dem Neustart einmal nach, ob HandwerkerPilot weiter in den Ordner schreiben darf.</p><button class="btn small primary" data-act="ab-perm">Zugriff erlauben</button></div>` : ''}
+    <div class="row-actions"><button class="btn small" data-act="ab-now">Jetzt sichern</button><button class="btn small ghost" data-act="ab-off">Ausschalten</button></div>`
+    : html`<p class="muted small">Einmal einrichten, danach sichert die App jeden Tag automatisch verschlüsselt in einen Ordner Ihrer Wahl.</p><button class="btn primary" data-act="ab-setup">${icon('shield')} Sicherungsordner wählen …</button>`);
+  afterRender(host);
+}
+// Hinweis im Dashboard, wenn der Browser die Ordnerfreigabe neu bestätigen lassen will
+const abBanner = () => abNeedPerm ? html`<div class="alert warn"><p><strong>Automatische Sicherung wartet:</strong> Bitte einmal den Zugriff auf den Sicherungsordner bestätigen.</p><button class="btn small primary" data-act="ab-perm">Zugriff erlauben</button></div>` : '';
+function autoBackupStart() { autoVersionTick(); setTimeout(() => autoFolderTick(), 4000); }
+setInterval(() => { if (state && !blockSaves) { autoVersionTick(); autoFolderTick(); } }, 30 * 60000);
 
 // ---- 99_boot.js ----
 // ===================== Start =====================
