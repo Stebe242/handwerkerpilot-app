@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j/FSr3Lq9/T4oAZtVRX4u7y0Zzp0ACViAaO4MzjfDYk='; style-src 'sha256-i1VGstp0CtlVf60tob3CypymxNtsMWree2qnQL5zVxk='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qFTfekwwoZ5OUiJgLx5zlrtkXjlQQ9JjWvFxkqehT0E='; style-src 'sha256-nNHRFq3UosOph9uoUsky62HF8/2aCVCUOYSn21DeqeI='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -690,6 +690,10 @@ img.ph-wait{min-height:90px;background:repeating-linear-gradient(45deg,rgba(255,
 .check.feat span{display:flex;flex-direction:column;line-height:1.3}
 .check.feat small{font-size:.82em}
 @media(max-width:640px){.seg-choice,.feat-list{grid-template-columns:1fr}}
+.setup-trades{margin:6px 0 18px}.setup-trades h2{font-size:1.05em;margin:0 0 4px}
+.trade-pick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cat-more>summary{color:var(--muted)}
+.chip-check:has(input:checked){border-color:var(--gold,#e0b84a);background:rgba(224,184,74,.12)}
 </style>
 </head>
 <body class="gated">
@@ -713,7 +717,7 @@ img.ph-wait{min-height:90px;background:repeating-linear-gradient(45deg,rgba(255,
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.20', build: '2026-12-06', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.21', build: '2026-12-06', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -1409,7 +1413,7 @@ function checklistTpl(o) {
   if (!o) return empty('Kein Auftrag ausgewählt');
   const cl = o.checklist;
   if (!cl) return html`<div class="card-head"><h2>Checkliste</h2></div><p class="muted">Für diesen Auftrag gibt es noch keine Checkliste. Wählen Sie eine Vorlage – eigene Punkte können Sie danach ergänzen.</p>
-    <form data-form="cl-apply" data-order="${o.id}" class="inline-form"><label class="sr-only" for="tpl-${o.id}">Vorlage</label><select id="tpl-${o.id}" name="tpl">${Object.entries(TEMPLATES).map(([k, t]) => html`<option value="${k}" ${k === TYPE_TEMPLATE[o.type] ? 'selected' : ''}>${t.title} (${t.items.length} Punkte)</option>`)}${state.catalog.templates.map(t => html`<option value="c:${t.id}">${t.title} (eigene Vorlage)</option>`)}<option value="leer">Leere Checkliste</option></select><button class="btn primary" type="submit">Checkliste anlegen</button></form>`;
+    <form data-form="cl-apply" data-order="${o.id}" class="inline-form"><label class="sr-only" for="tpl-${o.id}">Vorlage</label><select id="tpl-${o.id}" name="tpl">${Object.entries(TEMPLATES).filter(([k]) => tplMine(k) || k === TYPE_TEMPLATE[o.type]).map(([k, t]) => html`<option value="${k}" ${k === TYPE_TEMPLATE[o.type] ? 'selected' : ''}>${t.title} (${t.items.length} Punkte)</option>`)}${state.catalog.templates.map(t => html`<option value="c:${t.id}">${t.title} (eigene Vorlage)</option>`)}<option value="leer">Leere Checkliste</option></select><button class="btn primary" type="submit">Checkliste anlegen</button></form>`;
   const d = cl.items.filter(i => i.done).length, n = cl.items.length, p = pct(d, n);
   return html`<div class="card-head"><h2>Checkliste: ${cl.title}</h2><span class="badge ${n && d === n ? 'ok' : ''}">${d} / ${n}${n && d === n ? ' ✓' : ''}</span></div>${progress(p)}
   <ul class="checklist">${cl.items.map(i => html`<li><label class="check"><input type="checkbox" data-change="cl-toggle" data-order="${o.id}" data-id="${i.id}" ${i.done ? 'checked' : ''}><span>${i.text}</span></label><button class="icon-btn" data-act="cl-del" data-order="${o.id}" data-id="${i.id}" aria-label="Punkt „${i.text}“ entfernen" title="Entfernen">${icon('trash')}</button></li>`)}</ul>
@@ -1449,7 +1453,7 @@ ROUTES.dashboard = () => {
   const stat = (label, value) => html`<div class="metric static"><span class="metric-label">${label}</span><span class="metric-value">${value}</span></div>`;
   return html`${pageHead(`${greet}${owner ? ', ' + owner : ''}!`, fmtLong(new Date()), newOrderBtn())}
   ${abBanner()}${backupDue() ? html`<div class="alert warn"><p><strong>Backup empfohlen:</strong> ${st.settings.lastBackupAt ? `Die letzte Sicherung ist ${daysSince(st.settings.lastBackupAt)} Tage alt.` : 'Es wurde noch kein Backup erstellt.'} Ihre Daten liegen nur auf diesem Gerät.</p><button class="btn small" data-go="backup">Jetzt sichern</button></div>` : ''}
-  ${demoBanner()}${reminderCard()}${isEmpty ? html`<section class="card"><h2>Willkommen bei HandwerkerPilot 👋</h2><p class="muted">In drei Schritten startklar:</p><ol class="steps"><li><a href="#/settings">Betriebsdaten eintragen</a> – erscheinen auf Ausdrucken und Berichten.</li><li><a href="#/customers">Ersten Kunden anlegen</a>.</li><li>Einen Auftrag anlegen und Checkliste, Aufgaben und Fotos zuordnen.</li></ol><p class="small muted">Zu viele Funktionen? Unter <a href="#/settings">Einstellungen → Funktionen</a> gibt es einen <strong>Einfach-Modus</strong>.</p><div class="row-actions"><button class="btn primary" data-act="customer-new">${icon('plus')} Ersten Kunden anlegen</button><button class="btn ghost" data-act="demo-load">Mit Beispieldaten ausprobieren</button></div></section>` : ''}
+  ${demoBanner()}${reminderCard()}${isEmpty ? html`<section class="card"><h2>Willkommen bei HandwerkerPilot 👋</h2><p class="muted">In drei Schritten startklar:</p><ol class="steps"><li><a href="#/settings">Betriebsdaten eintragen</a> – erscheinen auf Ausdrucken und Berichten.</li><li><a href="#/customers">Ersten Kunden anlegen</a>.</li><li>Einen Auftrag anlegen und Checkliste, Aufgaben und Fotos zuordnen.</li></ol><p class="small muted">Zu viele Funktionen? Unter <a href="#/settings">Einstellungen</a> gibt es einen <strong>Einfach-Modus</strong> und die Auswahl Ihrer <strong>Gewerke</strong>.</p><div class="row-actions"><button class="btn primary" data-act="customer-new">${icon('plus')} Ersten Kunden anlegen</button><button class="btn ghost" data-act="demo-load">Mit Beispieldaten ausprobieren</button></div></section>` : ''}
   <div class="metrics">${metric('Aktive Baustellen', active.length, 'sites', false, 'Baustellen ansehen')}${metric('Offene Angebote / pausiert', planned.length, 'orders', false, 'Aufträge ansehen')}${metric('Offene Aufgaben', open.length, 'tasks', false, 'Aufgaben ansehen')}${metric('Überfällige Aufgaben', over.length, 'tasks', over.length > 0, 'Jetzt prüfen')}</div>
   <div class="metrics">${isWorker() ? stat('Kunden', st.customers.length) : metric('Kunden', st.customers.length, 'customers', false, 'Kunden ansehen')}${metric('Offene Checklisten', cls.length, 'checklists', false, 'Checklisten ansehen')}${metric('Termine nächste 7 Tage', events.length, 'plan', false, 'Wochenplan ansehen')}${metric('Abgeschlossene Aufträge', done.length, 'orders', false, 'Erledigte ansehen', 'Erledigt')}</div>
   ${dashExtras()}
@@ -1612,7 +1616,7 @@ ROUTES.backup = () => {
 ROUTES.settings = () => {
   const s = state.settings;
   return html`${pageHead('Einstellungen', 'Betriebsdaten, Sicherheit und Speicher.')}
-  ${cloudCard()}${featuresCard()}${themeCard()}${installCard()}
+  ${cloudCard()}${tradesCard()}${featuresCard()}${themeCard()}${installCard()}
   <div class="grid2">
   <section class="card"><h2>Betriebsdaten</h2><p class="muted small">Erscheinen im Kopf von Ausdrucken und Auftragsberichten.</p>
     <div class="logo-box">${s.logo ? html`<img class="logo-prev" src="${s.logo}" alt="Ihr Firmenlogo">` : html`<div class="logo-prev empty">Kein Logo</div>`}<div><strong>Firmenlogo</strong><p class="muted small">Erscheint auf Angeboten, Rechnungen, Berichten und allen Ausdrucken${s.logoInApp ? ' sowie oben in der App' : ''}. PNG oder JPG, am besten mit transparentem oder weißem Hintergrund.</p>
@@ -1743,13 +1747,13 @@ ACTIONS['customer-export'] = d => {
 async function orderForm(o, preset = {}) {
   const isNew = !o;
   const pc = preset.customerId && cust(preset.customerId);
-  const base = o || { customerId: pc ? pc.id : '', title: '', type: 'Renovierung', priority: 'Normal', status: 'Aktiv', address: pc ? custAddr(pc) : '', start: '', end: '', description: '', value: 0 };
+  const base = o || { customerId: pc ? pc.id : '', title: '', type: myTrades().length === 1 ? (TYPES.find(t => TYPE_TRADE[t] === myTrades()[0]) || 'Renovierung') : 'Renovierung', priority: 'Normal', status: 'Aktiv', address: pc ? custAddr(pc) : '', start: '', end: '', description: '', value: 0 };
   const custs = [...state.customers].sort(byText('name'));
   const body = html`<div class="fields">
     <div class="full"><label for="f-cust">Kunde *</label><select id="f-cust" name="customerId" data-change="of-cust"><option value="">– Kunde auswählen –</option>${custs.map(c => html`<option value="${c.id}" ${c.id === base.customerId ? 'selected' : ''}>${c.name}${c.city ? ' (' + c.city + ')' : ''}</option>`)}<option value="__new" ${!custs.length ? 'selected' : ''}>＋ Neuen Kunden anlegen …</option></select></div>
     <div class="full" id="f-newcust-wrap" ${custs.length ? raw('hidden') : ''}><label for="f-newcust">Name des neuen Kunden *</label><input id="f-newcust" name="newCustomer" maxlength="200"><p class="hint">Weitere Kontaktdaten können Sie später beim Kunden ergänzen.</p></div>
     <div class="full"><label for="f-title">Auftragsbezeichnung *</label><input id="f-title" name="title" required maxlength="200" value="${base.title}" placeholder="z. B. Innenrenovierung EG"></div>
-    <div><label for="f-type">Auftragsart</label><select id="f-type" name="type">${TYPES.map(t => html`<option ${t === base.type ? 'selected' : ''}>${t}</option>`)}</select></div>
+    <div><label for="f-type">Auftragsart</label><select id="f-type" name="type">${TYPES.filter(t => typeMine(t) || t === base.type).map(t => html`<option ${t === base.type ? 'selected' : ''}>${t}</option>`)}</select></div>
     <div><label for="f-prio">Priorität</label><select id="f-prio" name="priority">${PRIO.map(t => html`<option ${t === base.priority ? 'selected' : ''}>${t}</option>`)}</select></div>
     <div><label for="f-start">Start</label><input id="f-start" name="start" type="date" value="${base.start}"></div>
     <div><label for="f-end">Geplantes Ende</label><input id="f-end" name="end" type="date" value="${base.end}"></div>
@@ -2267,6 +2271,7 @@ function showSetup() {
   showGate(html`<h1>Willkommen bei HandwerkerPilot</h1><p class="muted">Aufträge, Aufmaß, Angebote, Zeiten und Abnahmen – alleine auf einem Gerät oder im Team Ihres Betriebs.</p>
   ${legacy && legacy.counts ? html`<div class="alert info"><p><strong>Daten aus der Vorversion gefunden:</strong> ${legacy.counts.customers} Kunden, ${legacy.counts.orders} Aufträge, ${legacy.counts.tasks} Aufgaben, ${legacy.counts.photos} Fotos. Sie werden automatisch übernommen.</p></div>` : ''}
   ${legacy && legacy.error ? html`<div class="alert warn"><p>Es wurden Daten einer Vorversion gefunden, die nicht gelesen werden können. Sie bleiben unverändert erhalten.</p><button class="btn small" data-act="legacy-raw">Rohdaten sichern</button></div>` : ''}
+  ${gateTradesTpl()}
   <section class="setup-choice"><h2>${icon('users')} Im Team arbeiten (mehrere Geräte)</h2><p class="muted small">Daten werden Ende-zu-Ende-verschlüsselt über den Server Ihres Betriebs abgeglichen und bleiben zusätzlich auf diesem Gerät – auch ohne Internet nutzbar.</p>
   <div class="row-actions"><button class="btn primary" data-act="cloud-login">Anmelden</button><button class="btn" data-act="cloud-register">Neuen Betrieb registrieren</button></div><p class="hint">Mitarbeiter: Bitte den Einladungslink vom Chef öffnen.</p></section>
   <div class="divider">oder nur auf diesem Gerät</div>
@@ -2289,6 +2294,7 @@ async function initStore(pw) {
   if (pw) { const p = await newProtection(pw); m = p.meta; dek = p.dek; } else dek = null;
   for (const [id, bytes] of initial.photos) await idbPut('photo:' + id, await seal(bytes));
   const st = initial.state;
+  const tr = pickedTrades(document.querySelector('.setup-trades')); if (tr.length) applyTrades(st, tr);
   st.audit.push({ ts: nowISO(), action: 'App eingerichtet', detail: (pw ? 'mit Passwortschutz' : 'ohne Passwortschutz') + (legacy && legacy.data ? ', Daten aus Vorversion übernommen' : '') });
   const sealed = await seal(enc.encode(JSON.stringify(st)));
   await tx('readwrite', s => { s.put(sealed, 'state'); s.put(m, 'meta'); });
@@ -2411,7 +2417,11 @@ function defaultCatalog() {
     M('m-gk', 'Trockenbau', 'Gipskartonplatte 12,5 mm (2,5 m²)', 'm²', 1, 2.5, 10), M('m-cw', 'Trockenbau', 'CW-/CD-Profil', 'm', 0.5, 3, 5), M('m-schraube', 'Trockenbau', 'Schnellbauschrauben', 'Stk', 0.04, 1000, 5), M('m-daemm', 'Trockenbau', 'Mineralwolle 40 mm', 'm²', 1, 6, 5), M('m-fugensp', 'Trockenbau', 'Fugenspachtel', 'kg', 3, 25, 10),
     M('m-kzputz', 'Putz & Stuck', 'Kalkzementputz (15 mm)', 'kg', 0.05, 30, 5), M('m-gips', 'Putz & Stuck', 'Gipsputz (10 mm)', 'kg', 0.1, 30, 5),
     M('m-zement', 'Estrich', 'Zementestrich Sackware (5 cm)', 'kg', 0.01, 40, 5), M('m-rand', 'Estrich', 'Randdämmstreifen', 'm', 1, 25, 5), M('m-pe', 'Estrich', 'PE-Folie', 'm²', 1, 50, 10),
-    M('m-nym', 'Elektro', 'Mantelleitung NYM-J 3×1,5', 'm', 1, 100, 10),
+    M('m-nym', 'Elektro', 'Mantelleitung NYM-J 3×1,5', 'm', 1, 100, 10), M('m-updose', 'Elektro', 'Unterputz-Gerätedose', 'Stk', 1, 25, 5), M('m-schuko', 'Elektro', 'Schuko-Steckdose mit Rahmen', 'Stk', 1, 1, 0), M('m-schalt', 'Elektro', 'Schalter mit Wippe und Rahmen', 'Stk', 1, 1, 0),
+    M('m-mvr', 'Sanitär & Heizung', 'Mehrschichtverbundrohr 16×2', 'm', 1, 50, 10), M('m-press', 'Sanitär & Heizung', 'Pressfitting (ca. 1 je 2 m)', 'Stk', 2, 10, 0), M('m-iso', 'Sanitär & Heizung', 'Rohrisolierung', 'm', 1, 2, 10), M('m-silikon', 'Sanitär & Heizung', 'Sanitärsilikon (Kartusche, ca. 12 m)', 'Stk', 12, 1, 10),
+    M('m-schaum', 'Tischler', 'Montageschaum (Dose, ca. 2 Elemente)', 'Stk', 2, 1, 0), M('m-oel', 'Tischler', 'Hartwachsöl (ca. 10 Stufen je l)', 'l', 10, 0.75, 5),
+    M('m-kvh', 'Zimmerer', 'Konstruktionsvollholz KVH (Abstand 62,5 cm)', 'm', 0.625, 1, 10), M('m-diele', 'Zimmerer', 'Terrassendiele', 'm²', 1, 1, 10), M('m-tschraube', 'Zimmerer', 'Edelstahlschrauben (ca. 30 je m²)', 'Stk', 0.033, 200, 5),
+    M('m-band', 'Fenster & Türen', 'Fugendichtband RAL (ca. 5 m je Fenster)', 'm', 0.2, 10, 10),
     M('m-ziegel', 'Dach', 'Dachziegel (ca. 12 Stk/m²)', 'Stk', 0.083, 1, 5), M('m-latte', 'Dach', 'Dachlatte 30×50', 'm', 0.33, 4, 10), M('m-usb', 'Dach', 'Unterspannbahn', 'm²', 1, 75, 10),
     M('m-pflaster', 'Garten- & Landschaftsbau', 'Pflastersteine', 'm²', 1, 1, 5), M('m-splitt', 'Garten- & Landschaftsbau', 'Splitt 2/5 (Bettung)', 'kg', 0.013, 1000, 5), M('m-rasen', 'Garten- & Landschaftsbau', 'Rollrasen', 'm²', 1, 1, 5)
   ];
@@ -2434,15 +2444,15 @@ function defaultCatalog() {
     P('s-p-kz', 'Putz & Stuck', 'Innenputz Kalkzement, 15 mm', 'm²', 24, 'wall', [['m-kzputz', 1]]), P('s-p-gips', 'Putz & Stuck', 'Gipsputz maschinell, 10 mm, geglättet', 'm²', 19, 'wall', [['m-gips', 1]]),
     P('s-p-aussen', 'Putz & Stuck', 'Außenputz/Fassadenputz', 'm²', 38, 'manual'), P('s-p-stuck', 'Putz & Stuck', 'Stuckprofil ausbessern', 'm', 45, 'manual'),
     P('s-e-rand', 'Estrich', 'Randdämmstreifen setzen', 'm', 2.5, 'skirting', [['m-rand', 1]]), P('s-e-estrich', 'Estrich', 'Zementestrich 5 cm auf Trennlage', 'm²', 32, 'floor', [['m-pe', 1], ['m-zement', 1]]),
-    P('s-t-tuer', 'Tischler', 'Innentür liefern und montieren', 'Stk', 420, 'manual'), P('s-t-schrank', 'Tischler', 'Einbauschrank nach Maß', 'Psch', 1800, 'manual'), P('s-t-treppe', 'Tischler', 'Treppenstufe schleifen und ölen', 'Stk', 65, 'manual'),
-    P('s-el-dose', 'Elektro', 'Steckdose setzen und anschließen', 'Stk', 45, 'manual'), P('s-el-schalter', 'Elektro', 'Schalter setzen und anschließen', 'Stk', 42, 'manual'), P('s-el-leitung', 'Elektro', 'Leitung NYM verlegen (Aufputz/Kanal)', 'm', 9.5, 'manual', [['m-nym', 1]]),
+    P('s-t-tuer', 'Tischler', 'Innentür liefern und montieren', 'Stk', 420, 'manual', [['m-schaum', 1]]), P('s-t-schrank', 'Tischler', 'Einbauschrank nach Maß', 'Psch', 1800, 'manual'), P('s-t-treppe', 'Tischler', 'Treppenstufe schleifen und ölen', 'Stk', 65, 'manual', [['m-oel', 2]]),
+    P('s-el-dose', 'Elektro', 'Steckdose setzen und anschließen', 'Stk', 45, 'manual', [['m-updose', 1], ['m-schuko', 1]]), P('s-el-schalter', 'Elektro', 'Schalter setzen und anschließen', 'Stk', 42, 'manual', [['m-updose', 1], ['m-schalt', 1]]), P('s-el-leitung', 'Elektro', 'Leitung NYM verlegen (Aufputz/Kanal)', 'm', 9.5, 'manual', [['m-nym', 1]]),
     P('s-el-uv', 'Elektro', 'Unterverteilung erneuern', 'Psch', 950, 'manual'), P('s-el-pruef', 'Elektro', 'Prüfung und Messprotokoll (E-Check)', 'Psch', 180, 'manual'), P('s-el-std', 'Elektro', 'Elektriker-Stunde', 'Std', 65, 'manual'),
     P('s-sh-wc', 'Sanitär & Heizung', 'WC montieren und anschließen', 'Stk', 280, 'manual'), P('s-sh-wt', 'Sanitär & Heizung', 'Waschtisch montieren und anschließen', 'Stk', 220, 'manual'), P('s-sh-hk', 'Sanitär & Heizung', 'Heizkörper tauschen', 'Stk', 390, 'manual'),
-    P('s-sh-abgl', 'Sanitär & Heizung', 'Hydraulischer Abgleich', 'Psch', 650, 'manual'), P('s-sh-wart', 'Sanitär & Heizung', 'Wartung Heizungsanlage', 'Psch', 160, 'manual'), P('s-sh-rohr', 'Sanitär & Heizung', 'Rohrleitung verlegen', 'm', 38, 'manual'),
+    P('s-sh-abgl', 'Sanitär & Heizung', 'Hydraulischer Abgleich', 'Psch', 650, 'manual'), P('s-sh-wart', 'Sanitär & Heizung', 'Wartung Heizungsanlage', 'Psch', 160, 'manual'), P('s-sh-rohr', 'Sanitär & Heizung', 'Rohrleitung verlegen', 'm', 38, 'manual', [['m-mvr', 1], ['m-press', 1], ['m-iso', 1]]),
     P('s-d-eindeck', 'Dach', 'Dacheindeckung Ziegel inkl. Lattung und Unterspannbahn', 'm²', 75, 'manual', [['m-ziegel', 1], ['m-latte', 1], ['m-usb', 1]]), P('s-d-rinne', 'Dach', 'Dachrinne erneuern', 'm', 48, 'manual'),
     P('s-d-fenster', 'Dach', 'Dachfenster einbauen', 'Stk', 1250, 'manual'), P('s-d-geruest', 'Dach', 'Gerüst stellen (Standzeit 4 Wochen)', 'm²', 9, 'manual'),
-    P('s-z-decke', 'Zimmerer', 'Holzbalkendecke herstellen', 'm²', 95, 'manual'), P('s-z-terrasse', 'Zimmerer', 'Holzterrasse auf Unterkonstruktion', 'm²', 140, 'manual'), P('s-z-carport', 'Zimmerer', 'Carport aus Holz errichten', 'Psch', 4800, 'manual'),
-    P('s-fe-fenster', 'Fenster & Türen', 'Fenster einbauen inkl. Abdichtung nach RAL', 'Stk', 320, 'manual'), P('s-fe-haustuer', 'Fenster & Türen', 'Haustür einbauen', 'Stk', 650, 'manual'), P('s-fe-bank', 'Fenster & Türen', 'Fensterbank montieren', 'Stk', 85, 'manual'),
+    P('s-z-decke', 'Zimmerer', 'Holzbalkendecke herstellen', 'm²', 95, 'manual', [['m-kvh', 1]]), P('s-z-terrasse', 'Zimmerer', 'Holzterrasse auf Unterkonstruktion', 'm²', 140, 'manual', [['m-diele', 1], ['m-tschraube', 1]]), P('s-z-carport', 'Zimmerer', 'Carport aus Holz errichten', 'Psch', 4800, 'manual'),
+    P('s-fe-fenster', 'Fenster & Türen', 'Fenster einbauen inkl. Abdichtung nach RAL', 'Stk', 320, 'manual', [['m-band', 1], ['m-schaum', 1]]), P('s-fe-haustuer', 'Fenster & Türen', 'Haustür einbauen', 'Stk', 650, 'manual', [['m-band', 2], ['m-schaum', 1]]), P('s-fe-bank', 'Fenster & Türen', 'Fensterbank montieren', 'Stk', 85, 'manual'),
     P('s-g-pflaster', 'Garten- & Landschaftsbau', 'Pflasterfläche herstellen inkl. Bettung', 'm²', 68, 'manual', [['m-pflaster', 1], ['m-splitt', 1]]), P('s-g-rasen', 'Garten- & Landschaftsbau', 'Rollrasen verlegen', 'm²', 14, 'manual', [['m-rasen', 1]]),
     P('s-g-hecke', 'Garten- & Landschaftsbau', 'Heckenschnitt', 'm', 6, 'manual'), P('s-g-erd', 'Garten- & Landschaftsbau', 'Erdarbeiten mit Minibagger', 'Std', 75, 'manual')
   ];
@@ -2706,9 +2716,11 @@ ACTIONS['offer-catalog'] = async d => {
   const o = ord(d.order); if (!o || !o.offer) return;
   const t = orderTotals(o), tr = tradeOf(o), my = state.settings.trades;
   const groups = TRADES.map(g => [g, state.catalog.services.filter(s => s.trade === g)]).filter(([, l]) => l.length);
+  const other = groups.filter(([g]) => !tradeMine(g) && g !== tr);
+  const grp = ([g, list]) => html`<details class="cat-group" ${g === tr || g === 'Allgemein' || my.includes(g) ? raw('open') : ''}><summary>${g} <span class="count">${list.length}</span></summary>${list.map(s => html`<label class="check plain cat-line"><input type="checkbox" name="s_${s.id}"><span>${s.title}<span class="small muted"> · ${eur(s.price)}/${s.unit}${s.basis !== 'manual' ? ` · ${fmtN(t[s.basis])} ${BASIS_UNIT[s.basis]} aus Aufmaß` : ''}</span></span></label>`)}</details>`;
   const r = await modal({ title: 'Leistungen aus dem Katalog übernehmen', wide: true, submit: 'Ausgewählte übernehmen',
     body: html`<p class="muted small">${o.rooms.length ? `Mengen aus dem Aufmaß: Wand ${fmtN(t.wall)} m² · Decke ${fmtN(t.ceiling)} m² · Boden ${fmtN(t.floor)} m² · Sockel ${fmtN(t.skirting)} m. Manuelle Positionen starten mit Menge 1.` : 'Noch kein Aufmaß – Mengen können Sie anschließend eintragen.'}</p>
-    ${groups.map(([g, list]) => html`<details class="cat-group" ${g === tr || g === 'Allgemein' || my.includes(g) ? raw('open') : ''}><summary>${g} <span class="count">${list.length}</span></summary>${list.map(s => html`<label class="check plain cat-line"><input type="checkbox" name="s_${s.id}"><span>${s.title}<span class="small muted"> · ${eur(s.price)}/${s.unit}${s.basis !== 'manual' ? ` · ${fmtN(t[s.basis])} ${BASIS_UNIT[s.basis]} aus Aufmaß` : ''}</span></span></label>`)}</details>`)}`,
+    ${groups.filter(([g]) => tradeMine(g) || g === tr).map(grp)}${other.length ? html`<details class="cat-group cat-more"><summary>Weitere Gewerke <span class="count">${other.length}</span></summary>${other.map(grp)}</details>` : ''}`,
     validate: dd => { const ids = Object.keys(dd).filter(k => k.startsWith('s_')).map(k => k.slice(2)); if (!ids.length) throw new Error('Bitte mindestens eine Leistung auswählen.'); return ids; } });
   if (!r) return;
   for (const id of r) { const s = state.catalog.services.find(x => x.id === id); if (!s) continue; o.offer.items.push({ id: uid(), title: s.title, unit: s.unit, qty: s.basis === 'manual' ? 1 : t[s.basis], price: s.price, basis: s.basis, mats: s.mats.map(m => [...m]) }); }
@@ -2966,11 +2978,12 @@ const CAT_TABS = [['svc', 'Leistungen'], ['mat', 'Material'], ['team', 'Mitarbei
 ROUTES.catalog = arg => {
   const T = CAT_TABS.some(t => t[0] === arg) ? arg : 'svc';
   const ft = ui.catTrade || '', s = state.settings;
-  const svc = state.catalog.services.filter(x => !ft || x.trade === ft), mats = state.catalog.materials.filter(x => !ft || x.trade === ft);
+  const fOk = x => ft === '*' || (ft ? x.trade === ft : tradeMine(x.trade)), mine = myTrades();
+  const svc = state.catalog.services.filter(fOk), mats = state.catalog.materials.filter(fOk);
   return html`${pageHead('Leistungen & Preise', 'Leistungskatalog, Material, Mitarbeiter und Angebotseinstellungen.')}
   ${T === 'svc' || T === 'mat' ? html`<div class="alert info"><p>Alle Preise und Verbrauchswerte sind <strong>Beispielwerte</strong>. Bitte an Ihre Kalkulation und die Herstellerangaben anpassen.</p></div>` : ''}
   <nav class="otabs" aria-label="Bereiche">${CAT_TABS.map(([k, l]) => html`<a href="#/catalog/${k}" class="${k === T ? 'active' : ''}" ${k === T ? raw('aria-current="page"') : ''}>${l}</a>`)}</nav>
-  ${T === 'svc' || T === 'mat' ? html`<section class="card"><div class="toolbar"><div class="actions"><label for="ct" class="nomargin">Gewerk</label><select id="ct" data-change="cat-trade"><option value="">Alle Gewerke</option>${TRADES.map(t => html`<option ${t === ft ? 'selected' : ''}>${t}</option>`)}</select></div><div class="actions"><span class="muted small">Meine Gewerke (im Angebot zuerst geöffnet):</span>${TRADES.filter(t => t !== 'Allgemein').map(t => html`<label class="check plain small chip-check"><input type="checkbox" data-change="my-trade" value="${t}" ${s.trades.includes(t) ? 'checked' : ''}><span>${t}</span></label>`)}</div></div></section>` : ''}
+  ${T === 'svc' || T === 'mat' ? html`<section class="card"><div class="toolbar"><div class="actions"><label for="ct" class="nomargin">Gewerk</label><select id="ct" data-change="cat-trade"><option value="">${mine.length ? 'Meine Gewerke' : 'Alle Gewerke'}</option>${mine.length ? html`<option value="*" ${ft === '*' ? 'selected' : ''}>Alle Gewerke</option>` : ''}${TRADES.map(t => html`<option ${t === ft ? 'selected' : ''}>${t}</option>`)}</select></div><div class="actions"><span class="muted small">Meine Gewerke: ${mine.join(', ') || 'keine gewählt (alles sichtbar)'}</span><a class="btn small" href="#/settings">Ändern</a></div></div></section>` : ''}
   ${T === 'svc' ? html`<section class="card"><div class="card-head"><h2>Leistungen (${svc.length})</h2><button class="btn primary" data-act="srv-new">${icon('plus')} Leistung</button></div>
   <div class="table-wrap"><table class="calc"><thead><tr><th>Leistung</th><th>Gewerk</th><th class="num">Preis netto</th><th>Menge aus</th><th>Material</th><th></th></tr></thead><tbody>${svc.map(x => html`<tr><td>${x.title}</td><td class="small">${x.trade}</td><td class="num nowrap">${eur(x.price)} / ${x.unit}</td><td class="small">${BASIS[x.basis]}</td><td class="small">${x.mats.map(([m, f]) => { const mm = matById(m); return mm ? `${mm.name}${f !== 1 ? ' ×' + fmtN(f) : ''}` : ''; }).filter(Boolean).join(', ') || '–'}</td><td class="nowrap"><button class="icon-btn" data-act="srv-edit" data-id="${x.id}" aria-label="Leistung bearbeiten">${icon('edit')}</button><button class="icon-btn" data-act="srv-del" data-id="${x.id}" aria-label="Leistung löschen">${icon('trash')}</button></td></tr>`)}</tbody></table></div></section>` : ''}
   ${T === 'mat' ? html`<section class="card"><div class="card-head"><h2>Material (${mats.length})</h2><button class="btn primary" data-act="cmat-new">${icon('plus')} Material</button></div>
@@ -3004,7 +3017,6 @@ ROUTES.catalog = arg => {
     <p class="hint">Firmenname und Anschrift für den Briefkopf pflegen Sie unter <a href="#/settings">Einstellungen</a>.</p></section>` : ''}`;
 };
 CHANGES['cat-trade'] = el => { ui.catTrade = el.value; rerender(); };
-CHANGES['my-trade'] = el => { const t = el.value; state.settings.trades = state.settings.trades.filter(x => x !== t); if (el.checked) state.settings.trades.push(t); persist(); };
 FORMS['offer-settings'] = d => {
   Object.assign(state.settings, { vatRate: [0, 7, 19].includes(Number(d.vatRate)) ? Number(d.vatRate) : 19, smallBusiness: !!d.smallBusiness, offerValidDays: [14, 30, 60, 90].includes(Number(d.offerValidDays)) ? Number(d.offerValidDays) : 30, followUpDays: [0, 7, 10, 14, 21].includes(Number(d.followUpDays)) ? Number(d.followUpDays) : 10, warrantyYears: [2, 4, 5].includes(Number(d.warrantyYears)) ? Number(d.warrantyYears) : 5, vobRule: !!d.vobRule, taxId: S(d.taxId, 60).trim(), bank: S(d.bank, 300).trim(), offerIntro: S(d.offerIntro, 2000), offerOutro: S(d.offerOutro, 2000) }, sanInvoiceSettings({ ...d, paymentDays: Number(d.paymentDays), hourlyRate: num(d.hourlyRate), dunningFee: num(d.dunningFee) }));
   if (state.settings.iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/.test(state.settings.iban)) toast('Hinweis: Die IBAN sieht ungewöhnlich aus – bitte prüfen.', 'info');
@@ -3012,7 +3024,7 @@ FORMS['offer-settings'] = d => {
   audit('Angebotseinstellungen geändert'); persist(); rerender(); toast('Einstellungen gespeichert.');
 };
 async function serviceForm(x) {
-  const isNew = !x, b = x || { title: '', trade: ui.catTrade || 'Allgemein', unit: 'm²', price: 0, basis: 'manual', mats: [] };
+  const isNew = !x, b = x || { title: '', trade: TRADES.includes(ui.catTrade) ? ui.catTrade : (myTrades()[0] || 'Allgemein'), unit: 'm²', price: 0, basis: 'manual', mats: [] };
   const matOpts = sel => html`<option value="">– kein Material –</option>${TRADES.map(g => { const l = state.catalog.materials.filter(m => m.trade === g); return l.length ? html`<optgroup label="${g}">${l.map(m => html`<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${m.name}</option>`)}</optgroup>` : ''; })}`;
   const r = await modal({ title: isNew ? 'Neue Leistung' : 'Leistung bearbeiten', wide: true, submit: 'Speichern',
     body: html`<div class="fields"><div class="full"><label for="sv-t">Bezeichnung (erscheint im Angebot) *</label><textarea id="sv-t" name="title" required maxlength="500">${b.title}</textarea></div>
@@ -3029,7 +3041,7 @@ ACTIONS['srv-new'] = () => serviceForm(null);
 ACTIONS['srv-edit'] = d => { const x = state.catalog.services.find(s => s.id === d.id); if (x) return serviceForm(x); };
 ACTIONS['srv-del'] = async d => { const x = state.catalog.services.find(s => s.id === d.id); if (!x) return; if (!await confirmDlg({ title: 'Leistung löschen?', message: `„${x.title}“ wird aus dem Katalog entfernt. Bestehende Angebote bleiben unverändert.`, confirm: 'Löschen' })) return; state.catalog.services = state.catalog.services.filter(s => s !== x); persist(); rerender(); };
 async function materialForm(m) {
-  const isNew = !m, b = m || { name: '', trade: ui.catTrade || 'Allgemein', unit: 'l', coverage: 1, pack: 1, waste: 5 };
+  const isNew = !m, b = m || { name: '', trade: TRADES.includes(ui.catTrade) ? ui.catTrade : (myTrades()[0] || 'Allgemein'), unit: 'l', coverage: 1, pack: 1, waste: 5 };
   const r = await modal({ title: isNew ? 'Neues Material' : 'Material bearbeiten', submit: 'Speichern',
     body: html`<div class="fields"><div class="full"><label for="mt-n">Bezeichnung *</label><input id="mt-n" name="name" required maxlength="200" value="${b.name}"></div>
     <div><label for="mt-g">Gewerk</label><select id="mt-g" name="trade">${TRADES.map(t => html`<option ${t === b.trade ? 'selected' : ''}>${t}</option>`)}</select></div><div><label for="mt-u">Einheit</label><select id="mt-u" name="unit">${MUNITS.map(u => html`<option ${u === b.unit ? 'selected' : ''}>${u}</option>`)}</select></div>
@@ -3815,8 +3827,9 @@ ACTIONS['cloud-register'] = async () => {
   const r = await modal({ title: 'Neuen Betrieb registrieren', submit: 'Betrieb anlegen', wide: true, body: registerBody(),
     validate: async d => { checkCloudInput(d); if (!S(d.company).trim() || !S(d.name).trim()) throw new Error('Bitte Betrieb und Namen angeben.'); try { return { ...d, code: await cloudRegister(d) }; } catch (e) { failCloud(e); } } });
   if (!r) return;
+  const tr = pickedTrades(document.querySelector('.setup-trades'));
   await showRecoveryCode(r.code, true);
-  const st = emptyState(); st.settings.company = cloud.cname; st.settings.owner = cloud.name; st.employees = [{ id: cloud.uid, name: cloud.name, active: true }];
+  const st = emptyState(); if (tr.length) applyTrades(st, tr); st.settings.company = cloud.cname; st.settings.owner = cloud.name; st.employees = [{ id: cloud.uid, name: cloud.name, active: true }];
   await finishCloudSetup(r.pw, st, 'Betrieb registriert');
   toast('Betrieb angelegt. Laden Sie jetzt unter Einstellungen Ihr Team ein.');
 };
@@ -5556,6 +5569,55 @@ function reminderCard() {
   return html`<section class="card"><div class="card-head"><h2>${icon('calendar')} Kunden an Termin erinnern</h2><span class="badge warn">${list.length}</span></div>
     ${list.slice(0, 6).map(o => html`<div class="dash-row"><div><a href="#/order/${o.id}">${o.title}</a><div class="muted small">${custName(o)} · Beginn ${o.start === soon[0] ? 'morgen' : 'übermorgen'}${o.apptTime ? ', ' + o.apptTime + ' Uhr' : ''}</div></div><button class="btn small" data-act="appt-send" data-order="${o.id}" data-kind="reminder">Erinnern</button></div>`)}</section>`;
 }
+
+// ---- 20_tradeset.js ----
+// ===================== Gewerke des Betriebs =====================
+// Die gewählten Gewerke (settings.trades) steuern, was angeboten wird: Auftragsarten, Leistungskatalog,
+// Checklisten-Vorlagen und passende Grundfunktionen. Ohne Auswahl ist alles sichtbar. Ausgeblendetes
+// bleibt erreichbar („Alle Gewerke“ im Katalog, „Weitere Gewerke“ im Angebot) und lässt sich jederzeit ändern.
+const ROOM_TRADES = ['Maler', 'Boden', 'Fliesen', 'Trockenbau', 'Putz & Stuck', 'Estrich'];
+const GENERAL_TYPES = ['Renovierung', 'Altbausanierung', 'Sonstiges'];
+const PICK_TRADES = TRADES.filter(t => t !== 'Allgemein');
+const myTrades = () => (state && state.settings.trades) || [];
+const tradeMine = t => !myTrades().length || t === 'Allgemein' || myTrades().includes(t);
+const typeMine = ty => !myTrades().length || GENERAL_TYPES.includes(ty) || myTrades().includes(TYPE_TRADE[ty]);
+const tplTrade = k => { const ty = Object.keys(TYPE_TEMPLATE).find(x => TYPE_TEMPLATE[x] === k && TYPE_TRADE[x]); return ty ? TYPE_TRADE[ty] : 'Allgemein'; };
+const tplMine = k => tradeMine(tplTrade(k));
+// Aufmaß rechnet mit Räumen (Wand, Decke, Boden, Sockel) – sinnvoll für Ausbaugewerke
+const tradeFeatOff = trades => trades.length && !trades.some(t => ROOM_TRADES.includes(t)) ? ['aufmass'] : [];
+const tradePickTpl = (sel = [], change = '') => html`<div class="trade-pick">${PICK_TRADES.map((t, i) => html`<label class="check plain small chip-check"><input type="checkbox" name="tr_${i}" value="${t}" ${change ? raw(`data-change="${change}"`) : ''} ${sel.includes(t) ? 'checked' : ''}><span>${t}</span></label>`)}</div>`;
+const pickedTrades = root => [...(root || document).querySelectorAll('.trade-pick input:checked')].map(i => i.value).filter(t => PICK_TRADES.includes(t));
+function applyTrades(st, trades) {
+  st.settings.trades = trades;
+  const off = tradeFeatOff(trades); if (off.length) st.settings.featOff = [...new Set([...(st.settings.featOff || []), ...off])];
+}
+// Einrichtung: Auswahl aus dem Willkommens-Bildschirm übernehmen
+const gateTradesTpl = () => html`<section class="setup-trades"><h2>Ihr Gewerk <span class="badge">optional</span></h2><p class="muted small">Wir zeigen Ihnen dann nur passende Auftragsarten, Leistungen und Checklisten. Mehrfachauswahl möglich, später unter Einstellungen änderbar.</p>${tradePickTpl()}</section>`;
+
+function tradesCard() {
+  const locked = featLocked(), mine = myTrades();
+  return html`<section class="card" id="gewerke"><div class="card-head"><h2>${icon('list')} Gewerke</h2><span class="badge">${mine.length ? mine.length + ' gewählt' : 'Alle'}</span></div>
+    <p class="muted small">Wählen Sie, was Ihr Betrieb macht. Auftragsarten, Leistungskatalog und Checklisten zeigen dann nur Passendes. Ohne Auswahl sehen Sie alles.${cloudOn() ? ' Gilt für den ganzen Betrieb.' : ''}</p>
+    ${locked ? html`<p class="small warn-text">Die Gewerke legt der Chef bzw. das Büro fest.</p><p>${mine.join(', ') || 'Alle Gewerke'}</p>` : html`${tradePickTpl(mine, 'trade-pick')}
+    ${mine.length ? html`<div class="row-actions mt"><button class="btn small" data-act="trades-feat">${icon('sliders')} Funktionen passend einstellen</button><button class="link-btn" data-act="trades-clear">Auswahl aufheben (alles zeigen)</button></div>` : ''}`}</section>`;
+}
+CHANGES['trade-pick'] = el => {
+  if (featLocked()) return;
+  const t = el.value, s = state.settings; s.trades = s.trades.filter(x => x !== t); if (el.checked) s.trades.push(t);
+  s.trades.sort((a, b) => TRADES.indexOf(a) - TRADES.indexOf(b));
+  persist(); rerender();
+};
+CHANGES['my-trade'] = CHANGES['trade-pick'];
+ACTIONS['trades-clear'] = () => { if (featLocked()) return; state.settings.trades = []; persist(); rerender(); };
+ACTIONS['trades-feat'] = async () => {
+  if (featLocked()) return;
+  const off = tradeFeatOff(myTrades()), room = !off.includes('aufmass');
+  const r = await confirmDlg({ title: 'Funktionen passend einstellen?', confirm: 'Übernehmen', danger: false,
+    message: room ? 'Für Ihre Gewerke ist das Aufmaß nach Räumen sinnvoll. Es wird eingeschaltet. Alle anderen Funktionen bleiben, wie sie sind.' : 'Für Ihre Gewerke passt das Aufmaß nach Räumen (Wand, Decke, Boden) nicht. Es wird ausgeblendet; Mengen tragen Sie direkt im Angebot ein. Alle anderen Funktionen bleiben, wie sie sind.' });
+  if (!r) return;
+  const s = state.settings; s.featOff = (s.featOff || []).filter(k => k !== 'aufmass'); if (!room) s.featOff.push('aufmass');
+  audit('Funktionen an Gewerke angepasst', myTrades().join(', ')); persist(); rerender(); toast('Funktionen angepasst.');
+};
 
 // ---- 99_boot.js ----
 // ===================== Start =====================
