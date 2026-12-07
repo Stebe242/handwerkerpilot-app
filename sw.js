@@ -1,5 +1,5 @@
 // HandwerkerPilot Service Worker – Offline-Betrieb. Speichert nur die App-Dateien, keine Nutzerdaten.
-const CACHE = 'handwerkerpilot-1.0.50';
+const CACHE = 'handwerkerpilot-1.0.51';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
 // Push-Benachrichtigungen (allgemeiner Text vom Server, keine Auftragsinhalte)
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch { /* leere Meldung */ }
-  e.waitUntil(self.registration.showNotification(d.title || 'HandwerkerPilot', { body: d.body || '', tag: d.tag || 'app', renotify: true, icon: './icon-192.png', badge: './icon-192.png', data: { url: typeof d.url === 'string' && /^#\/[\w/-]*$/.test(d.url) ? d.url : '#/' } }));
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(l => l.forEach(c => c.postMessage({ pushed: 1 }))).catch(() => {}).then(() => self.registration.showNotification(d.title || 'HandwerkerPilot', { body: d.body || '', tag: d.tag || 'app', renotify: true, icon: './icon-192.png', badge: './icon-192.png', data: { url: typeof d.url === 'string' && /^#\/[\w/-]*$/.test(d.url) ? d.url : '#/' } })));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const go = (e.notification.data && e.notification.data.url) || '#/';
