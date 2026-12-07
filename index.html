@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oUqP/80VwNFcmD/RK2pTOelP41xNCuUI3eWdfxTPcR8='; style-src 'sha256-kFoU9jCUcl+upuad04gHHsIUXbtvhXoRrcPUpbrUppw='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DVVw9FVMREL8abgxtVA0DEvzRpHpFw8hQW2/5nFwF6Q='; style-src 'sha256-kFoU9jCUcl+upuad04gHHsIUXbtvhXoRrcPUpbrUppw='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -766,7 +766,7 @@ tr.q td{font-weight:600;border-top:1px solid var(--line,#ccc)}.ok-text{color:var
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.31', build: '2026-12-07', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.32', build: '2026-12-07', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -3988,13 +3988,14 @@ async function renderTeamBox() {
     const ROLE_OPTS = m => html`<label class="sr-only" for="mr-${m.id}">Rolle von ${m.name}</label><select id="mr-${m.id}" data-change="member-role" data-id="${m.id}">${Object.entries(ROLES).map(([k, l]) => html`<option value="${k}" ${k === m.role ? 'selected' : ''}>${l}</option>`)}</select>`;
     const rh = await recoveryHint();
     render(host, html`${rh}<div class="list">${cloud.members.map(m => html`<div class="item"><div class="item-main"><strong>${m.name}${m.id === cloud.uid ? ' (Sie)' : ''}</strong><span class="small muted">${ROLES[m.role]} · ${ROLE_INFO[m.role]}${m.active ? '' : ' · pausiert'}</span></div>
-      <div class="item-meta">${isChef() && m.id !== cloud.uid ? html`${ROLE_OPTS(m)}${m.role !== 'chef' ? html`<button class="btn small ghost" data-act="member-reset" data-id="${m.id}" title="Link zum Zurücksetzen des Passworts erzeugen">Passwort zurücksetzen</button>` : ''}<button class="btn small ghost" data-act="member-active" data-id="${m.id}">${m.active ? 'Pausieren' : 'Aktivieren'}</button><button class="icon-btn" data-act="member-del" data-id="${m.id}" aria-label="${m.name} entfernen" title="Aus dem Betrieb entfernen">${icon('trash')}</button>` : html`<span class="badge">${ROLES[m.role]}</span>`}</div></div>`)}</div>
+      <div class="item-meta">${isChef() && m.id !== cloud.uid ? html`${ROLE_OPTS(m)}<button class="btn small ghost" data-act="member-reset" data-id="${m.id}" title="Link zum Zurücksetzen des Passworts erzeugen">Passwort zurücksetzen</button><button class="btn small ghost" data-act="member-active" data-id="${m.id}">${m.active ? 'Pausieren' : 'Aktivieren'}</button><button class="icon-btn" data-act="member-del" data-id="${m.id}" aria-label="${m.name} entfernen" title="Aus dem Betrieb entfernen">${icon('trash')}</button>` : html`<span class="badge">${ROLES[m.role]}</span>`}</div></div>`)}</div>
       ${invites.length ? html`<h3 class="mt">Offene Einladungen</h3><div class="list">${invites.map(i => html`<div class="item"><div class="item-main"><strong>${i.name || 'Einladung'}</strong><span class="small muted">${ROLES[i.role]} · gültig bis ${fmtDT(i.expires_at)}</span></div><div class="item-meta"><button class="icon-btn" data-act="invite-del" data-id="${i.id}" aria-label="Einladung zurückziehen" title="Zurückziehen">${icon('trash')}</button></div></div>`)}</div>` : ''}`);
   } catch (e) { render(host, html`<p class="small warn-text">${e.kind === 'offline' ? 'Teamliste nur mit Internetverbindung verfügbar.' : msgOf(e)}</p>`); }
 }
 ACTIONS['invite-new'] = async () => {
   if (!syncOn() && !await syncEnable()) return;
   const r = await modal({ title: 'Person einladen', submit: 'Einladungslink erzeugen', body: html`<div class="fields"><div class="full"><label for="in-na">Name *</label><input id="in-na" name="name" required maxlength="100" placeholder="z. B. Max Mustermann"></div>
+    <div class="full"><label for="in-em">E-Mail-Adresse <span class="muted small">(optional – dann öffnet sich Ihr Mailprogramm mit fertiger Einladung)</span></label><input id="in-em" name="email" type="email" maxlength="200" autocomplete="off" placeholder="name@beispiel.de"></div>
     <div class="full"><span class="label">Rolle</span><div class="radio-group">${Object.entries(ROLES).map(([k, l]) => html`<label class="check plain"><input type="radio" name="role" value="${k}" ${k === 'mitarbeiter' ? 'checked' : ''}><span><strong>${l}</strong> – ${ROLE_INFO[k]}</span></label>`)}</div></div></div>`,
     validate: async d => {
       if (!S(d.name).trim()) throw new Error('Bitte einen Namen angeben.');
@@ -4002,14 +4003,32 @@ ACTIONS['invite-new'] = async () => {
       const raw = unb64(cloud.cdk);
       const rows = await api('invites?select=id', { method: 'POST', prefer: 'return=representation', body: { company_id: cloud.cid, role: E(d.role, Object.keys(ROLES), 'mitarbeiter'), wrapped_key: await sealC(key, raw, 'hp-invite'), name_enc: await encName(d.name) } });
       const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : CLOUD.app;
-      return { link: `${base}#/join/${rows[0].id}.${b64u(secret)}`, name: S(d.name, 100).trim(), role: d.role };
+      return { link: `${base}#/join/${rows[0].id}.${b64u(secret)}`, name: S(d.name, 100).trim(), role: d.role, email: S(d.email, 200).trim() };
     } });
   if (!r) return;
   renderTeamBox();
+  linkMail = { to: r.email, kind: 'invite', name: r.name, link: r.link, role: ROLES[r.role] };
+  if (r.email) openLinkMail();
   await modal({ title: 'Einladungslink', submit: 'Fertig', cancel: '', wide: true, body: html`<p>Senden Sie diesen Link an <strong>${r.name}</strong> (${ROLES[r.role]}). Er ist <strong>7 Tage</strong> gültig und kann nur einmal verwendet werden.</p>
     <label for="inv-link">Einladungslink</label><textarea id="inv-link" class="mono" rows="3" readonly>${r.link}</textarea>
-    <div class="row-actions"><button type="button" class="btn small" data-act="inv-copy">Kopieren</button>${navigator.share ? html`<button type="button" class="btn small" data-act="inv-share">Teilen …</button>` : ''}</div>
+    <label for="lm-to" class="mt">E-Mail-Adresse</label><input id="lm-to" type="email" maxlength="200" autocomplete="off" value="${(linkMail && linkMail.to) || ''}" placeholder="name@beispiel.de">
+    <div class="row-actions"><button type="button" class="btn small primary" data-act="link-mail">${icon('mail')} Mailprogramm öffnen</button><button type="button" class="btn small" data-act="inv-copy">Kopieren</button>${navigator.share ? html`<button type="button" class="btn small" data-act="inv-share">Teilen …</button>` : ''}</div>
     <p class="hint">Der Link enthält den Schlüssel zu Ihren Betriebsdaten. Bitte nur direkt an die Person senden (z. B. per Messenger), nicht öffentlich teilen.</p>` });
+};
+// Einladungs- bzw. Reset-Link per E-Mail: öffnet das eigene Mailprogramm mit fertigem Text (mailto, kein Server)
+let linkMail = null;
+function openLinkMail() {
+  const m = linkMail; if (!m) return; const s = state.settings, who = s.owner || s.company || '', firm = cloud.cname || s.company || APP.name;
+  const sub = m.kind === 'invite' ? `Einladung: ${firm} in ${APP.name}` : `${APP.name}: neues Passwort festlegen`;
+  const body = m.kind === 'invite'
+    ? `Hallo ${m.name},\n\nich lade dich ein, im Team von ${firm} mit ${APP.name} zu arbeiten (Rolle: ${m.role}).\n\nBitte öffne diesen Link auf deinem Handy oder Computer und lege dort dein persönliches Konto an:\n\n${m.link}\n\nDer Link ist 7 Tage gültig und funktioniert nur einmal. Bitte nicht weitergeben.\n\nViele Grüße\n${who}`
+    : `Hallo ${m.name},\n\nmit diesem Link legst du ein neues Passwort für ${APP.name} (${firm}) fest:\n\n${m.link}\n\nBitte mit der E-Mail-Adresse deines Kontos öffnen. Der Link ist 2 Tage gültig und funktioniert nur einmal.\n\nViele Grüße\n${who}`;
+  openMailto(`mailto:${encodeURIComponent(m.to || '').replace(/%40/g, '@')}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`);
+}
+ACTIONS['link-mail'] = () => {
+  if (!linkMail) return; const el = $('#lm-to'), to = el ? S(el.value, 200).trim() : linkMail.to;
+  if (!to || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { toast('Bitte eine gültige E-Mail-Adresse eintragen.', 'error'); if (el) el.focus(); return; }
+  linkMail.to = to; openLinkMail();
 };
 ACTIONS['inv-copy'] = async () => { const t = $('#inv-link'); try { await navigator.clipboard.writeText(t.value); toast('Link kopiert.'); } catch { t.select(); toast('Bitte markierten Link kopieren (Strg+C).', 'info'); } };
 ACTIONS['inv-share'] = async () => { try { await navigator.share({ title: 'Einladung zu HandwerkerPilot', text: `Einladung zu ${cloud.cname} in HandwerkerPilot:`, url: $('#inv-link').value }); } catch { /* abgebrochen */ } };
@@ -5195,9 +5214,11 @@ ACTIONS['member-reset'] = async d => {
   const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : CLOUD.app;
   const link = `${base}#/reset/${id}.${b64u(secret)}`;
   audit('Link zum Zurücksetzen erzeugt', m.name); persist();
+  linkMail = { to: '', kind: 'reset', name: m.name, link };
   await modal({ title: 'Link zum Zurücksetzen', submit: 'Fertig', cancel: '', wide: true, body: html`<p>Senden Sie diesen Link an <strong>${m.name}</strong>. Er ist <strong>2 Tage</strong> gültig und kann nur einmal verwendet werden.</p>
     <label for="inv-link">Link</label><textarea id="inv-link" class="mono" rows="3" readonly>${link}</textarea>
-    <div class="row-actions"><button type="button" class="btn small" data-act="inv-copy">Kopieren</button>${navigator.share ? html`<button type="button" class="btn small" data-act="inv-share">Teilen …</button>` : ''}</div>
+    <label for="lm-to" class="mt">E-Mail-Adresse</label><input id="lm-to" type="email" maxlength="200" autocomplete="off" value="${(linkMail && linkMail.to) || ''}" placeholder="name@beispiel.de">
+    <div class="row-actions"><button type="button" class="btn small primary" data-act="link-mail">${icon('mail')} Mailprogramm öffnen</button><button type="button" class="btn small" data-act="inv-copy">Kopieren</button>${navigator.share ? html`<button type="button" class="btn small" data-act="inv-share">Teilen …</button>` : ''}</div>
     <p class="hint">Der Link enthält den Schlüssel zu Ihren Betriebsdaten. Bitte nur direkt an die Person senden (z. B. per Messenger).</p>` });
 };
 function showReset() {
@@ -6983,6 +7004,8 @@ ACTIONS['euer-csv'] = () => {
 };
 
 // ---- 34_mail.js ----
+// Mailprogramm öffnen (mailto über einen Link-Klick: Seite bleibt offen)
+const openMailto = url => { const a = document.createElement('a'); a.href = url; a.hidden = true; document.body.append(a); a.click(); a.remove(); };
 // ===================== Per E-Mail senden: Angebot, Rechnung, Mahnung =====================
 // Gleiche Datei in HandwerkerPilot und StagePilot. Kein eigener Mailserver: Die Mail geht über das Mailprogramm des Nutzers,
 // die Daten bleiben Ende-zu-Ende-verschlüsselt (nichts läuft über den App-Server).
@@ -7065,7 +7088,7 @@ ACTIONS['mail-send'] = async d => {
     toast('E-Mail-Entwurf gespeichert – die Datei öffnen (Download-Leiste), Ihr Mailprogramm zeigt die fertige E-Mail mit Anhang. Nur noch „Senden“.', 'ok');
   } else {
     for (const f of files) download(f.name, f.blob, f.type);
-    location.href = `mailto:${encodeURIComponent(r.to || '')}?subject=${encodeURIComponent(r.subject)}&body=${encodeURIComponent(r.text + '\n\n(Anhang: ' + files.map(f => f.name).join(', ') + ')')}`;
+    openMailto(`mailto:${encodeURIComponent(r.to || '')}?subject=${encodeURIComponent(r.subject)}&body=${encodeURIComponent(r.text + '\n\n(Anhang: ' + files.map(f => f.name).join(', ') + ')')}`);
     done(); toast('PDF gespeichert – bitte im Mailprogramm als Anhang einfügen (Ordner „Downloads“).', 'ok');
   }
 };
