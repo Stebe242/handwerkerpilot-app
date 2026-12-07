@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EhVWf/nVlc3odof24Zjx9nfFx2OIYFJRfJWBRlD+lGo='; style-src 'sha256-oThhpqW7KV0pDswHjxcLD8fOKkkJQSCmgkA9hhBjTik='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P5yXruI/ww+YFFmoHFJZF4rifOgTv5hq0GdzDDL//Fg='; style-src 'sha256-kFoU9jCUcl+upuad04gHHsIUXbtvhXoRrcPUpbrUppw='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -740,6 +740,9 @@ button.link{background:none;border:0;padding:4px 0;color:inherit;text-decoration
 .sum-tbl{width:100%}.sum-tbl td,.sum-tbl th{padding:6px 4px}.sum-tbl .sub th{text-align:left;padding-top:14px;font-size:.95em}.sum-tbl .tot td{font-weight:700;border-top:1px solid var(--line,#ccc)}.sum-tbl .grand td{font-weight:800;font-size:1.1em;border-top:2px solid currentColor}
 tr.q td{font-weight:600;border-top:1px solid var(--line,#ccc)}.ok-text{color:var(--ok,#1d7a46)}
 .bank-rev{max-height:60vh;overflow:auto}.bank-rev select{min-width:230px;max-width:340px}
+
+.seg-desc{display:none}
+@media(max-width:640px){.seg-choice.compact{grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin:8px 0 4px}.seg-choice.compact .choice{padding:10px 6px;text-align:center;align-items:center;justify-content:center}.seg-choice.compact .choice>span{display:none}.seg-desc{display:block;margin:0 0 8px}}
 </style>
 </head>
 <body class="gated">
@@ -763,7 +766,7 @@ tr.q td{font-weight:600;border-top:1px solid var(--line,#ccc)}.ok-text{color:var
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.29', build: '2026-12-07', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.30', build: '2026-12-07', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -923,7 +926,7 @@ const ID = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : n
 const TS = v => typeof v === 'string' && v.length < 40 && !isNaN(Date.parse(v)) ? new Date(v).toISOString() : nowISO();
 function sanChecklist(c) {
   if (!c || typeof c !== 'object' || !Array.isArray(c.items)) return null;
-  return { title: S(c.title, 100) || 'Checkliste', items: c.items.slice(0, 300).map(i => typeof i === 'string' ? { id: uid(), text: S(i), done: false } : { id: ID(i && i.id) || uid(), text: S(i && i.text), done: !!i && i.done === true }).filter(i => i.text) };
+  return { title: S(c.title, 100) || 'Checkliste', items: c.items.slice(0, 300).map(i => typeof i === 'string' ? { id: uid(), text: S(i), done: false } : { id: ID(i && i.id) || uid(), text: S(i && i.text), done: !!i && i.done === true, by: i && i.done ? S(i.by, 100) : '', at: i && i.done && i.at ? TS(i.at) : '' }).filter(i => i.text) };
 }
 // PLZ und Ort getrennt; zipCity bleibt als zusammengesetzter Wert (ältere Versionen/Team-Geräte schreiben nur zipCity)
 function splitZipCity(v) {
@@ -1462,7 +1465,7 @@ function checklistTpl(o) {
     <form data-form="cl-apply" data-order="${o.id}" class="inline-form"><label class="sr-only" for="tpl-${o.id}">Vorlage</label><select id="tpl-${o.id}" name="tpl">${Object.entries(TEMPLATES).filter(([k]) => tplMine(k) || k === TYPE_TEMPLATE[o.type]).map(([k, t]) => html`<option value="${k}" ${k === TYPE_TEMPLATE[o.type] ? 'selected' : ''}>${t.title} (${t.items.length} Punkte)</option>`)}${state.catalog.templates.map(t => html`<option value="c:${t.id}">${t.title} (eigene Vorlage)</option>`)}<option value="leer">Leere Checkliste</option></select><button class="btn primary" type="submit">Checkliste anlegen</button></form>`;
   const d = cl.items.filter(i => i.done).length, n = cl.items.length, p = pct(d, n);
   return html`<div class="card-head"><h2>Checkliste: ${cl.title}</h2><span class="badge ${n && d === n ? 'ok' : ''}">${d} / ${n}${n && d === n ? ' ✓' : ''}</span></div>${progress(p)}
-  <ul class="checklist">${cl.items.map(i => html`<li><label class="check"><input type="checkbox" data-change="cl-toggle" data-order="${o.id}" data-id="${i.id}" ${i.done ? 'checked' : ''}><span>${i.text}</span></label><button class="icon-btn" data-act="cl-del" data-order="${o.id}" data-id="${i.id}" aria-label="Punkt „${i.text}“ entfernen" title="Entfernen">${icon('trash')}</button></li>`)}</ul>
+  <ul class="checklist">${cl.items.map(i => html`<li><label class="check"><input type="checkbox" data-change="cl-toggle" data-order="${o.id}" data-id="${i.id}" ${i.done ? 'checked' : ''}><span>${i.text}${clMark(i) ? html`<br><span class="small muted">✓ ${clMark(i)}</span>` : ''}</span></label><button class="icon-btn" data-act="cl-del" data-order="${o.id}" data-id="${i.id}" aria-label="Punkt „${i.text}“ entfernen" title="Entfernen">${icon('trash')}</button></li>`)}</ul>
   ${n ? '' : html`<p class="muted small">Noch keine Punkte.</p>`}
   <form data-form="cl-add" data-order="${o.id}" class="inline-form"><label class="sr-only" for="cla-${o.id}">Neuer Checklistenpunkt</label><input id="cla-${o.id}" name="text" required maxlength="200" placeholder="Eigenen Punkt hinzufügen, z. B. Materialreste entsorgt"><button class="btn" type="submit">${icon('plus')} Hinzufügen</button></form>
   <div class="row-actions"><button class="btn ghost small" data-act="cl-reset" data-order="${o.id}">Häkchen zurücksetzen</button><button class="btn ghost small" data-act="cl-save-tpl" data-order="${o.id}">Als Vorlage speichern</button><button class="btn ghost small" data-act="cl-remove" data-order="${o.id}">Checkliste entfernen</button></div>`;
@@ -1895,9 +1898,12 @@ FORMS['cl-add'] = (d, f) => {
   o.checklist.items.push({ id: uid(), text, done: false }); persist(); rerender();
   const inp = document.getElementById('cla-' + o.id); if (inp) inp.focus();
 };
+// Wer hat abgehakt: im Team der angemeldete Mitarbeiter, sonst der Inhaber laut Betriebsdaten
+const clWho = () => (typeof cloudOn === 'function' && cloudOn() && cloud && cloud.name) || state.settings.owner || '';
+const clMark = i => i.done && (i.by || i.at) ? [i.by, i.at && fmtDT(i.at)].filter(Boolean).join(' · ') : '';
 CHANGES['cl-toggle'] = el => {
   const o = ord(el.dataset.order), it = o && o.checklist && o.checklist.items.find(i => i.id === el.dataset.id); if (!it) return;
-  it.done = el.checked; persist(); rerender();
+  it.done = el.checked; it.by = it.done ? clWho() : ''; it.at = it.done ? nowISO() : ''; persist(); rerender();
   if (o.checklist.items.every(i => i.done)) toast('Checkliste vollständig abgeschlossen! ✓');
 };
 ACTIONS['cl-del'] = d => {
@@ -1909,7 +1915,7 @@ ACTIONS['cl-del'] = d => {
 ACTIONS['cl-reset'] = async d => {
   const o = ord(d.order); if (!o || !o.checklist) return;
   if (!await confirmDlg({ title: 'Häkchen zurücksetzen?', message: 'Alle Punkte dieser Checkliste werden wieder als offen markiert.', confirm: 'Zurücksetzen', danger: false })) return;
-  o.checklist.items.forEach(i => { i.done = false; }); persist(); rerender();
+  o.checklist.items.forEach(i => { i.done = false; i.by = ''; i.at = ''; }); persist(); rerender();
 };
 ACTIONS['cl-remove'] = async d => {
   const o = ord(d.order); if (!o || !o.checklist) return;
@@ -2041,14 +2047,14 @@ ACTIONS['print-all'] = () => printDoc(html`${printHead('Betriebsübersicht')}
   <h2>Aufträge (${state.orders.length})</h2><table><thead><tr><th>Nr.</th><th>Auftrag</th><th>Kunde</th><th>Baustelle</th><th>Status</th><th>Zeitraum</th></tr></thead><tbody>${[...state.orders].sort((a, b) => RANK[a.status] - RANK[b.status]).map(o => html`<tr><td>${o.number}</td><td>${o.title}</td><td>${custName(o)}</td><td>${o.address}</td><td>${o.status}</td><td>${fmtD(o.start)} – ${fmtD(o.end)}</td></tr>`)}</tbody></table>
   <h2>Offene Aufgaben</h2><table><thead><tr><th></th><th>Aufgabe</th><th>Auftrag</th><th>Priorität</th><th>Fällig</th></tr></thead><tbody>${sortTasks(state.tasks.filter(t => !t.done)).map(t => { const o = ord(t.orderId); return html`<tr><td>☐</td><td>${t.text}</td><td>${o ? o.number + ' – ' + o.title : '–'}</td><td>${t.priority}</td><td>${fmtD(t.due)}</td></tr>`; })}</tbody></table>
   <h2>Kunden (${state.customers.length})</h2><table><thead><tr><th>Name</th><th>Ansprechpartner</th><th>Adresse</th><th>Telefon</th><th>E-Mail</th></tr></thead><tbody>${[...state.customers].sort(byText('name')).map(c => html`<tr><td>${c.name}</td><td>${c.contact}</td><td>${custAddr(c)}</td><td>${c.phone}</td><td>${c.email}</td></tr>`)}</tbody></table>
-  <h2>Checklisten</h2>${state.orders.filter(o => o.checklist).map(o => html`<h3>${o.number} – ${o.title}: ${o.checklist.title}</h3>${o.checklist.items.map(i => html`<div class="p-item">${i.done ? '☑' : '☐'} ${i.text}</div>`)}`)}
+  <h2>Checklisten</h2>${state.orders.filter(o => o.checklist).map(o => html`<h3>${o.number} – ${o.title}: ${o.checklist.title}</h3>${o.checklist.items.map(i => html`<div class="p-item">${i.done ? '☑' : '☐'} ${i.text}${clMark(i) ? html` <span class="small">(${clMark(i)})</span>` : ''}</div>`)}`)}
   <div class="p-foot">${APP.name} ${APP.version} · Vertraulich – enthält personenbezogene Daten</div>`);
 ACTIONS['order-print'] = d => {
   const o = ord(d.id); if (!o) return; const c = cust(o.customerId);
   const ts = sortTasks(state.tasks.filter(t => t.orderId === o.id)), ps = state.photos.filter(p => p.orderId === o.id);
   return printDoc(html`${printHead('Auftragsbericht', `${o.number} · ${o.title}`)}
   <h2>Auftrag</h2><table><tbody><tr><th>Auftraggeber</th><td>${c ? html`${c.name}${c.contact ? ' (' + c.contact + ')' : ''}<br>${custAddr(c)}${c.phone ? html`<br>Tel. ${c.phone}` : ''}` : '–'}</td></tr><tr><th>Baustelle</th><td>${o.address || '–'}</td></tr><tr><th>Art / Status</th><td>${o.type} · ${o.status}</td></tr><tr><th>Zeitraum</th><td>${fmtD(o.start)} – ${fmtD(o.end)}</td></tr><tr><th>Leistungsumfang</th><td class="prewrap">${o.description || '–'}</td></tr></tbody></table>
-  ${o.checklist ? html`<h2>Checkliste: ${o.checklist.title}</h2>${o.checklist.items.map(i => html`<div class="p-item">${i.done ? '☑' : '☐'} ${i.text}</div>`)}` : ''}
+  ${o.checklist ? html`<h2>Checkliste: ${o.checklist.title}</h2>${o.checklist.items.map(i => html`<div class="p-item">${i.done ? '☑' : '☐'} ${i.text}${clMark(i) ? html` <span class="small">(${clMark(i)})</span>` : ''}</div>`)}` : ''}
   ${ts.length ? html`<h2>Aufgaben</h2>${ts.map(t => html`<div class="p-item">${t.done ? '☑' : '☐'} ${t.text}${t.due ? ' – fällig ' + fmtD(t.due) : ''}</div>`)}` : ''}
   ${CATS.map(cat => { const items = ps.filter(p => p.category === cat); return items.length ? html`<h2>Fotos: ${cat}</h2><div class="p-photos">${items.map(p => html`<figure><img data-photo="${p.id}" alt="${cat}"><figcaption>${fmtDT(p.date)}${p.note ? ' – ' + p.note : ''}</figcaption></figure>`)}</div>` : ''; })}
   <h2>Abnahme</h2><p>Die oben beschriebenen Leistungen wurden ☐ ohne Mängel ☐ mit folgenden Mängeln/Restarbeiten abgenommen:</p><p>__________________________________________________________________________________</p><p>__________________________________________________________________________________</p>
@@ -5443,9 +5449,9 @@ function featuresCard() {
   const mode = featMode(), locked = featLocked();
   return html`<section class="card" id="funktionen"><div class="card-head"><h2>${icon('sliders')} Funktionen</h2><span class="badge ${mode === 'simple' ? 'ok' : ''}">${mode === 'all' ? 'Alle Funktionen' : mode === 'simple' ? 'Einfach-Modus' : 'Eigene Auswahl'}</span></div>
     <p class="muted small">Blenden Sie aus, was Sie nicht brauchen. Ausgeschaltete Funktionen verschwinden aus Menü und Aufträgen. Ihre Daten bleiben erhalten und sind nach dem Einschalten wieder da.${cloudOn() ? ' Die Auswahl gilt für den ganzen Betrieb.' : ''}</p>
-    ${locked ? html`<p class="small warn-text">Die Funktionen legt der Chef bzw. das Büro fest.</p>` : html`<div class="seg-choice">
+    ${locked ? html`<p class="small warn-text">Die Funktionen legt der Chef bzw. das Büro fest.</p>` : html`<div class="seg-choice compact">
       <button class="choice ${mode === 'simple' ? 'active' : ''}" data-act="feat-simple" aria-pressed="${mode === 'simple'}"><strong>Einfach-Modus</strong><span>Kunden, Aufträge, Angebote, Rechnungen, Fotos und Aufgaben – sonst nichts.</span></button>
-      <button class="choice ${mode === 'all' ? 'active' : ''}" data-act="feat-all" aria-pressed="${mode === 'all'}"><strong>Alle Funktionen</strong><span>Der volle Umfang inkl. Aufmaß, Zeiterfassung, Bautagebuch, Abnahme und mehr.</span></button></div>`}
+      <button class="choice ${mode === 'all' ? 'active' : ''}" data-act="feat-all" aria-pressed="${mode === 'all'}"><strong>Alle Funktionen</strong><span>Der volle Umfang inkl. Aufmaß, Zeiterfassung, Bautagebuch, Abnahme und mehr.</span></button></div>${mode !== 'custom' ? html`<p class="seg-desc small muted">${mode === 'simple' ? 'Kunden, Aufträge, Angebote, Rechnungen, Fotos und Aufgaben – sonst nichts.' : 'Der volle Umfang inkl. Aufmaß, Zeiterfassung, Bautagebuch, Abnahme und mehr.'}</p>` : ''}`}
     <details class="adv" ${mode === 'custom' ? 'open' : ''}><summary>Einzeln ein- und ausschalten</summary>
       <div class="feat-list">${FEATURES.map(f => html`<label class="check plain feat"><input type="checkbox" data-change="feat-toggle" data-k="${f.k}" ${featOn(f.k) ? 'checked' : ''} ${locked ? 'disabled' : ''}><span><strong>${f.label}</strong><small class="muted">${f.desc}</small></span></label>`)}</div>
       <p class="hint">Immer verfügbar: Dashboard, Aufträge, Kunden, Datensicherung und Einstellungen.</p></details></section>`;
