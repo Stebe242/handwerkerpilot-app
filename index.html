@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Az/q69TMItMvGluPckfls/8RTnCzZnEl/RG01fm5UoE='; style-src 'sha256-EKY6NDNlXwe1mk1OurCp2rCUpEotnMV9S9QQH3OxwUI='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uMDjwA0wS/cVuZ5yv7lAYosXoN/O27sNZJOxnGLdtSU='; style-src 'sha256-EKY6NDNlXwe1mk1OurCp2rCUpEotnMV9S9QQH3OxwUI='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -780,7 +780,7 @@ th.num .th-sort{flex-direction:row-reverse}
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.37', build: '2026-12-07', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.38', build: '2026-12-07', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -912,6 +912,8 @@ async function unseal(v) {
   try { return await aesDecrypt(dek, v.iv, v.ct); } catch { throw new Error('Datensatz konnte nicht entschlüsselt werden (beschädigt oder falscher Schlüssel).'); }
 }
 
+// Entfernung zum Einsatzort (einfache Strecke, km, eine Nachkommastelle)
+const kmOf = v => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return n > 0 ? Math.min(20000, Math.round(n * 10) / 10) : 0; };
 const emptyState = () => ({ schema: 2, settings: { company: '', owner: '', street: '', zip: '', city: '', zipCity: '', phone: '', email: '', autoLockMin: 10, backupDays: 7, lastBackupAt: '', ...sanSettingsExtras({}) }, customers: [], orders: [], tasks: [], photos: [], seq: {}, audit: [], catalog: defaultCatalog(), employees: [], time: [], timers: [], offerSeq: {}, invoiceSeq: {} });
 const cust = id => state.customers.find(c => c.id === id);
 const ord = id => state.orders.find(o => o.id === id);
@@ -961,7 +963,7 @@ function sanitizeState(o) {
   st.settings = { company: S(s.company), owner: S(s.owner), street: S(s.street), ...sanZipCity(s), phone: S(s.phone, 50), email: S(s.email, 120), autoLockMin: AUTOLOCK.includes(s.autoLockMin) ? s.autoLockMin : 10, backupDays: [0, 3, 7, 14, 30].includes(s.backupDays) ? s.backupDays : 7, lastBackupAt: s.lastBackupAt ? TS(s.lastBackupAt) : '', featOff: sanFeatOff(s.featOff), datev: sanDatev(s.datev), ...sanSettingsExtras(s) };
   st.customers = arr(o.customers).filter(c => c && typeof c === 'object').slice(0, 20000).map(c => ({ id: uniq(c.id), name: S(c.name).trim() || 'Unbenannt', contact: S(c.contact), phone: S(c.phone, 50), email: S(c.email, 120), street: S(c.street, 300), zip: S(c.zip, 10), city: S(c.city), business: c.business === true, vatId: S(c.vatId, 20).replace(/\s+/g, '').toUpperCase(), buyerRef: S(c.buyerRef, 100), notes: S(c.notes, LIMITS.long), createdAt: TS(c.createdAt), updatedAt: TS(c.updatedAt) }));
   const cids = new Set(st.customers.map(c => c.id));
-  st.orders = arr(o.orders).filter(x => x && typeof x === 'object').slice(0, 50000).map(x => ({ id: uniq(x.id), number: S(x.number, 30).trim(), customerId: cids.has(x.customerId) ? x.customerId : '', title: S(x.title).trim() || 'Ohne Bezeichnung', type: E(x.type, TYPES, 'Sonstiges'), priority: E(x.priority, PRIO, 'Normal'), status: E(x.status, STATUS, 'Angebot'), address: S(x.address, 300), start: D(x.start), end: D(x.end), description: S(x.description, LIMITS.long), value: N(x.value), checklist: sanChecklist(x.checklist), createdAt: TS(x.createdAt), updatedAt: TS(x.updatedAt), ...sanOrderExtras(x) }));
+  st.orders = arr(o.orders).filter(x => x && typeof x === 'object').slice(0, 50000).map(x => ({ id: uniq(x.id), number: S(x.number, 30).trim(), customerId: cids.has(x.customerId) ? x.customerId : '', title: S(x.title).trim() || 'Ohne Bezeichnung', type: E(x.type, TYPES, 'Sonstiges'), priority: E(x.priority, PRIO, 'Normal'), status: E(x.status, STATUS, 'Angebot'), address: S(x.address, 300), start: D(x.start), end: D(x.end), description: S(x.description, LIMITS.long), value: N(x.value), km: kmOf(x.km), checklist: sanChecklist(x.checklist), createdAt: TS(x.createdAt), updatedAt: TS(x.updatedAt), ...sanOrderExtras(x) }));
   const seq = o.seq && typeof o.seq === 'object' ? o.seq : {};
   for (const k of Object.keys(seq)) if (/^\d{4}$/.test(k) && Number.isInteger(seq[k]) && seq[k] >= 0) st.seq[k] = seq[k];
   for (const x of st.orders) if (!x.number) x.number = nextNumberFor(st);
@@ -1868,6 +1870,8 @@ async function orderForm(o, preset = {}) {
     <div><label for="f-status">Status</label><select id="f-status" name="status">${STATUS.map(t => html`<option ${t === base.status ? 'selected' : ''}>${t}</option>`)}</select></div>
     <div><label for="f-value">Auftragswert netto (€)</label><input id="f-value" name="value" type="number" min="0" step="0.01" value="${base.value || ''}" inputmode="decimal"></div>
     <div class="full"><label for="f-addr">Baustellenadresse</label><input id="f-addr" name="address" maxlength="300" value="${base.address}" placeholder="Straße, PLZ, Ort"></div>
+    <div><label for="f-km">Entfernung (km, einfache Strecke)</label><input id="f-km" name="km" type="number" min="0" max="20000" step="0.1" inputmode="decimal" value="${base.km || ''}" placeholder="z. B. 45"></div>
+    <div class="kvbox"><span class="muted small">Hin und zurück wird automatisch verdoppelt. Leistungen mit der Einheit „km“ übernehmen die Strecke ins Angebot.</span></div>
     <div class="full"><label for="f-desc">Leistungsumfang / Beschreibung</label><textarea id="f-desc" name="description" maxlength="${LIMITS.long}">${base.description}</textarea></div></div>`;
   const r = await modal({ title: isNew ? 'Neuer Auftrag' : `Auftrag ${o.number} bearbeiten`, body, wide: true, submit: isNew ? 'Auftrag anlegen' : 'Änderungen speichern',
     validate: d => {
@@ -1876,6 +1880,7 @@ async function orderForm(o, preset = {}) {
       if (!d.title.trim()) throw new Error('Bitte eine Auftragsbezeichnung eingeben.');
       if (d.start && d.end && d.end < d.start) throw new Error('Das geplante Ende liegt vor dem Start.');
       if (d.value && !(Number(d.value) >= 0)) throw new Error('Bitte einen gültigen Auftragswert eingeben.');
+      if (d.km && !(Number(String(d.km).replace(',', '.')) >= 0)) throw new Error('Bitte eine gültige Entfernung in km eingeben.');
       return d;
     } });
   if (!r) return;
@@ -1885,7 +1890,7 @@ async function orderForm(o, preset = {}) {
     const existing = state.customers.find(c => c.name.toLowerCase() === name.toLowerCase());
     if (existing) cid = existing.id; else { const c = newCustomer({ name }); state.customers.push(c); cid = c.id; audit('Kunde angelegt'); }
   }
-  const data = { customerId: cid, title: S(r.title).trim(), type: E(r.type, TYPES, 'Sonstiges'), priority: E(r.priority, PRIO, 'Normal'), status: E(r.status, STATUS, 'Aktiv'), address: S(r.address, 300).trim(), start: D(r.start), end: D(r.end), description: S(r.description, LIMITS.long), value: N(r.value), updatedAt: nowISO() };
+  const data = { customerId: cid, title: S(r.title).trim(), type: E(r.type, TYPES, 'Sonstiges'), priority: E(r.priority, PRIO, 'Normal'), status: E(r.status, STATUS, 'Aktiv'), address: S(r.address, 300).trim(), start: D(r.start), end: D(r.end), description: S(r.description, LIMITS.long), value: N(r.value), km: kmOf(r.km), updatedAt: nowISO() };
   if (isNew) {
     const no = { id: uid(), number: nextNumber(), checklist: null, createdAt: nowISO(), ...data };
     Object.assign(no, sanOrderExtras(no)); state.orders.push(no); audit('Auftrag angelegt', no.number); persist(); toast(`Auftrag ${no.number} angelegt.`); go('#/order/' + no.id);
@@ -2738,6 +2743,7 @@ function orderOverview(o) {
   return html`<div class="grid2">
     <section class="card"><h2>Auftragsdaten</h2><dl class="dl"><dt>Kunde</dt><dd>${c ? html`<a href="#/customer/${c.id}">${c.name}</a>${c.phone ? html` · <a href="${telHref(c.phone)}">${c.phone}</a>` : ''}` : o.cName ? html`${o.cName}${o.cPhone ? html` · <a href="${telHref(o.cPhone)}">${o.cPhone}</a>` : ''}` : '–'}</dd><dt>Baustelle</dt><dd>${o.address || '–'}</dd><dt>Zeitraum</dt><dd>${o.start ? fmtD(o.start) : 'offen'} – ${o.end ? fmtD(o.end) : 'offen'}</dd><dt>Priorität</dt><dd>${o.priority}</dd>${isWorker() ? '' : html`<dt>Auftragswert netto</dt><dd>${o.value ? eur(o.value) : '–'}</dd>`}<dt>Leistungsumfang</dt><dd class="prewrap">${o.description || '–'}</dd><dt>Angelegt</dt><dd>${fmtDT(o.createdAt)}</dd></dl></section>
     <section class="card"><h2>Auf einen Blick</h2>
+      ${o.km ? html`<div class="kv"><span>Entfernung</span><span>${fmtN(o.km, 1)} km einfach · ${fmtN(o.km * 2, 1)} km hin & zurück</span></div>` : ''}
       <div class="kv"><span>Aufmaß</span><a href="#/order/${o.id}/aufmass">${o.rooms.length ? `${o.rooms.length} Räume · Wand ${fmtN(tot.wall)} m² · Boden ${fmtN(tot.floor)} m²` : 'noch nicht erfasst'}</a></div>
       ${!can('prices') ? '' : html`<div class="kv"><span>Angebot</span><a href="#/order/${o.id}/angebot">${o.offer ? `${o.offer.number} · ${o.offer.status} · ${eur(oc.net)} netto` : 'noch nicht erstellt'}</a></div>`}
       <div class="kv"><span>Stunden (Ist / Plan)</span><a href="#/order/${o.id}/zeiten">${fmtH(ist)}${plan ? ' / ' + fmtH(plan) : ''}</a></div>
@@ -2843,7 +2849,7 @@ ACTIONS['offer-catalog'] = async d => {
     ${groups.filter(([g]) => tradeMine(g) || g === tr).map(grp)}${other.length ? html`<details class="cat-group cat-more"><summary>Weitere Gewerke <span class="count">${other.length}</span></summary>${other.map(grp)}</details>` : ''}`,
     validate: dd => { const ids = [...new Set([...Object.keys(dd).filter(k => k.startsWith('s_')).map(k => k.slice(2)), ...Object.keys(dd).filter(k => k.startsWith('q_') && num(dd[k], 1e6) > 0).map(k => k.slice(2))])]; if (!ids.length) throw new Error('Bitte mindestens eine Leistung auswählen.'); return ids.map(id => [id, num(dd['q_' + id], 1e6)]); } });
   if (!r) return;
-  for (const [id, q] of r) { const s = state.catalog.services.find(x => x.id === id); if (!s) continue; o.offer.items.push({ id: uid(), title: s.title, unit: s.unit, qty: s.basis === 'manual' ? (q || 1) : t[s.basis], price: s.price, basis: s.basis, mats: s.mats.map(m => [...m]) }); }
+  for (const [id, q] of r) { const s = state.catalog.services.find(x => x.id === id); if (!s) continue; o.offer.items.push({ id: uid(), title: s.title, unit: s.unit, qty: s.basis !== 'manual' ? t[s.basis] : q || (s.unit === 'km' && o.km ? Math.round(o.km * 2 * 10) / 10 : 1), price: s.price, basis: s.basis, mats: s.mats.map(m => [...m]) }); }
   persist(); rerender(); toast(`${r.length} Position(en) übernommen.`);
 };
 ACTIONS['offer-free'] = d => { const o = ord(d.order); if (!o || !o.offer) return; const it = { id: uid(), title: '', unit: 'Stk', qty: 1, price: 0, basis: 'manual', mats: [] }; o.offer.items.push(it); persist(); rerender(); const el = document.getElementById(`oi-${it.id}-title`); if (el) el.focus(); };
@@ -3561,7 +3567,7 @@ function cloudForget() { cloud = null; cdkKey = null; clearTimeout(syncTimer); s
 
 // ---------- Abbildung: lokaler Zustand <-> Server-Datensätze ----------
 const DEVICE_SETTINGS = ['autoLockMin', 'backupDays', 'lastBackupAt'];
-const CORE = ['id', 'number', 'title', 'type', 'status', 'priority', 'address', 'start', 'end', 'description', 'checklist', 'plannedHours', 'rooms', 'diary', 'defects', 'timesheets', 'apptTime', 'remindedFor', 'confirmedAt', 'createdAt', 'updatedAt'];
+const CORE = ['id', 'number', 'title', 'type', 'status', 'priority', 'address', 'km', 'start', 'end', 'description', 'checklist', 'plannedHours', 'rooms', 'diary', 'defects', 'timesheets', 'apptTime', 'remindedFor', 'confirmedAt', 'createdAt', 'updatedAt'];
 const OFFICE = ['customerId', 'value', 'offer', 'materials', 'bought', 'acceptance', 'invoices'];
 const KORD = { settings: 0, catalog: 1, customer: 2, order: 3, office: 4, task: 5, time: 6, photo: 7, ledger: 10 };
 // Für Mitarbeiter nur lesbar (je nach Recht): nie hochladen, nie als „hier gelöscht“ werten
