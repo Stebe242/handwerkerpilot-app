@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P5yXruI/ww+YFFmoHFJZF4rifOgTv5hq0GdzDDL//Fg='; style-src 'sha256-kFoU9jCUcl+upuad04gHHsIUXbtvhXoRrcPUpbrUppw='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oUqP/80VwNFcmD/RK2pTOelP41xNCuUI3eWdfxTPcR8='; style-src 'sha256-kFoU9jCUcl+upuad04gHHsIUXbtvhXoRrcPUpbrUppw='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -766,7 +766,7 @@ tr.q td{font-weight:600;border-top:1px solid var(--line,#ccc)}.ok-text{color:var
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.30', build: '2026-12-07', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.31', build: '2026-12-07', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -2750,7 +2750,7 @@ function angebotTpl(o) {
   if (!o.offer) return html`<section class="card">${empty('Noch kein Angebot', o.rooms.length ? 'Leistungen aus dem Katalog übernehmen – die Mengen kommen automatisch aus dem Aufmaß.' : 'Tipp: Erst das Aufmaß erfassen, dann werden die Mengen automatisch übernommen.', html`<button class="btn primary" data-act="offer-create" data-order="${o.id}">${icon('plus')} Angebot erstellen</button>${o.rooms.length ? '' : html`<a class="btn" href="#/order/${o.id}/aufmass">${icon('ruler')} Zum Aufmaß</a>`}`)}</section>`;
   const of = o.offer, c = offerCalc(o), t = orderTotals(o);
   const inp = (i, f, type, cls, extra = '') => html`<input id="oi-${i.id}-${f}" class="tbl-input ${cls}" ${raw(type === 'num' ? 'type="number" step="0.01" min="0" inputmode="decimal"' : 'maxlength="500"')} value="${i[f]}" data-change="offer-item" data-order="${o.id}" data-id="${i.id}" data-f="${f}" aria-label="${f}" ${raw(extra)}>`;
-  return html`<section class="card"><div class="card-head"><h2>Angebot ${of.number}</h2><div class="actions"><label class="sr-only" for="ofs">Status</label><select id="ofs" data-change="offer-status" data-order="${o.id}">${OFFER_STATUS.map(s => html`<option ${s === of.status ? 'selected' : ''}>${s}</option>`)}</select><button class="btn primary" data-act="offer-print" data-order="${o.id}">${icon('printer')} Drucken / PDF</button><button class="btn ghost" data-act="offer-del" data-order="${o.id}" aria-label="Angebot löschen" title="Angebot löschen">${icon('trash')}</button></div></div>
+  return html`<section class="card"><div class="card-head"><h2>Angebot ${of.number}</h2><div class="actions"><label class="sr-only" for="ofs">Status</label><select id="ofs" data-change="offer-status" data-order="${o.id}">${OFFER_STATUS.map(s => html`<option ${s === of.status ? 'selected' : ''}>${s}</option>`)}</select><button class="btn primary" data-act="offer-print" data-order="${o.id}">${icon('printer')} Drucken / PDF</button><button class="btn" data-act="mail-send" data-kind="offer" data-order="${o.id}">${icon('mail')} Per E-Mail</button><button class="btn ghost" data-act="offer-del" data-order="${o.id}" aria-label="Angebot löschen" title="Angebot löschen">${icon('trash')}</button></div></div>
   ${of.status === 'Versendet' ? html`<p class="hint">Versendet am ${fmtD(of.sentAt.slice(0, 10))}${followUps().includes(o) ? html` – <strong class="warn-text">Zeit zum Nachfassen!</strong>` : ''}</p>` : ''}
   <div class="fields three"><div><label for="of-date">Angebotsdatum</label><input id="of-date" type="date" value="${of.date}" data-change="offer-field" data-order="${o.id}" data-f="date"></div><div><label for="of-valid">Gültig bis</label><input id="of-valid" type="date" value="${of.validUntil}" data-change="offer-field" data-order="${o.id}" data-f="validUntil"></div><div><label for="of-disc">Nachlass (%)</label><input id="of-disc" type="number" min="0" max="100" step="0.5" value="${of.discount || ''}" data-change="offer-field" data-order="${o.id}" data-f="discount"></div></div>
   <div class="table-wrap mt"><table class="calc offer-table"><thead><tr><th>Pos.</th><th>Leistung</th><th class="num">Menge</th><th>Einh.</th><th class="num">EP netto €</th><th class="num">GP netto</th><th></th></tr></thead><tbody>
@@ -3152,8 +3152,9 @@ function letterFoot() {
   const s = state.settings;
   return html`<div class="p-foot">${[s.company, s.street, s.zipCity, s.phone, s.email].filter(Boolean).join(' · ')}${s.bank ? html`<br>${s.bank}` : ''}${s.taxId ? html`<br>Steuernummer/USt-IdNr.: ${s.taxId}` : ''}</div>`;
 }
-ACTIONS['offer-print'] = d => {
-  const o = ord(d.order); if (!o || !o.offer) return; const of = o.offer, c = offerCalc(o);
+// Angebot als Druckvorlage (Drucken, PDF, E-Mail)
+function offerDoc(o) {
+  const of = o.offer, c = offerCalc(o);
   if (!of.items.length) throw new Error('Das Angebot enthält noch keine Positionen.');
   const doc = html`${letterHead(o, `Angebot ${of.number}`, [['Angebots-Nr.', of.number], ['Datum', fmtD(of.date)], ['Gültig bis', fmtD(of.validUntil)], ['Auftrag', o.number]])}
   <p><strong>Bauvorhaben:</strong> ${o.title}${o.address ? ' · ' + o.address : ''}</p><p class="prewrap">${of.intro}</p>
@@ -3162,6 +3163,10 @@ ACTIONS['offer-print'] = d => {
   ${state.settings.smallBusiness ? html`<p class="small">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>` : ''}
   <p>Dieses Angebot ist gültig bis ${fmtD(of.validUntil)}.</p><p class="prewrap">${of.outro}</p>${state.settings.owner ? html`<p>${state.settings.owner}</p>` : ''}
   <div class="sign"><div>Auftrag erteilt: Ort, Datum, Unterschrift Auftraggeber</div><div></div></div>${letterFoot()}`;
+  return doc;
+}
+ACTIONS['offer-print'] = d => {
+  const o = ord(d.order); if (!o || !o.offer) return; const doc = offerDoc(o), of = o.offer;
   if (of.status === 'Entwurf') toast('Tipp: Nach dem Versand den Status auf „Versendet“ setzen – dann erinnert die App ans Nachfassen.', 'info');
   return printDoc(doc);
 };
@@ -4938,7 +4943,7 @@ function invCard(o, inv) {
   }
   const can = inv.status === 'Gestellt' && inv.kind !== 'Stornorechnung';
   return html`<section class="card inv-card" id="inv-${inv.id}">${head}
-  <div class="row-actions">${A('inv-print', 'Drucken / PDF', 'printer', 'primary')}${A('inv-xml', 'E-Rechnung (XRechnung)', 'download')}${can ? A('inv-pay', 'Zahlung erfassen', 'euro') : ''}${can && invOverdue(inv) ? A('inv-dun', inv.dunning.length ? 'Nächste Mahnstufe' : 'Zahlungserinnerung', 'alert') : ''}</div>
+  <div class="row-actions">${A('inv-print', 'Drucken / PDF', 'printer', 'primary')}<button class="btn" data-act="mail-send" data-kind="inv" data-order="${o.id}" data-inv="${inv.id}">${icon('mail')} Per E-Mail</button>${A('inv-xml', 'E-Rechnung (XRechnung)', 'download')}${can ? A('inv-pay', 'Zahlung erfassen', 'euro') : ''}${can && invOverdue(inv) ? A('inv-dun', inv.dunning.length ? 'Nächste Mahnstufe' : 'Zahlungserinnerung', 'alert') : ''}</div>
   <button class="btn small ghost" data-act="inv-open" data-id="${inv.id}" aria-expanded="${open}">${open ? 'Details ausblenden' : 'Details anzeigen'}</button>
   ${open ? html`${invSumBox(inv)}
     <div class="table-wrap mt"><table class="calc"><thead><tr><th>Pos.</th><th>Leistung</th><th class="num">Menge</th><th>Einh.</th><th class="num">EP €</th><th class="num">GP €</th></tr></thead><tbody>${inv.items.map((i, n) => html`<tr><td>${n + 1}</td><td>${i.title}</td><td class="num">${fmtN(i.qty)}</td><td>${i.unit}</td><td class="num">${eur(i.price)}</td><td class="num">${eur(r2(i.qty * i.price) * c.sign)}</td></tr>`)}</tbody></table></div>
@@ -6976,6 +6981,98 @@ ACTIONS['euer-csv'] = () => {
   for (const e of led().entries.filter(x => x.date.startsWith(String(y))).sort((a, b) => a.date.localeCompare(b.date))) { const s2 = bkSplit(e.amount, BK_NOVAT.has(e.cat) ? 0 : e.vat); rows.push([fmtD(e.date), e.type === 'in' ? 'Einnahme' : 'Ausgabe', bkLabel(e.type, e.cat), [e.payee, e.text].filter(Boolean).join(' · '), e.amount.toFixed(2).replace('.', ','), e.vat + ' %', s2.net.toFixed(2).replace('.', ','), s2.vat.toFixed(2).replace('.', ',')]); }
   download(`EUER_${y}.csv`, csv(rows), 'text/csv;charset=utf-8');
 };
+
+// ---- 34_mail.js ----
+// ===================== Per E-Mail senden: Angebot, Rechnung, Mahnung =====================
+// Gleiche Datei in HandwerkerPilot und StagePilot. Kein eigener Mailserver: Die Mail geht über das Mailprogramm des Nutzers,
+// die Daten bleiben Ende-zu-Ende-verschlüsselt (nichts läuft über den App-Server).
+// • Handy/Tablet: PDF (+ XRechnung) über das Teilen-Menü an die Mail-App.
+// • Computer: fertiger E-Mail-Entwurf als .eml-Datei (Outlook, Windows Mail, Thunderbird öffnen ihn mit Empfänger, Betreff,
+//   Text und Anhang – nur noch „Senden“), alternativ PDF speichern und Mailprogramm über mailto öffnen.
+
+// ---------- E-Mail-Entwurf (.eml, RFC 5322 / MIME) ----------
+const b64utf8 = s => { const b = new TextEncoder().encode(s); let bin = ''; for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(bin); };
+async function b64blob(blob) { const b = new Uint8Array(await blob.arrayBuffer()); let bin = ''; for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(bin); }
+const wrap76 = s => s.replace(/.{1,76}/g, '$&\r\n').trimEnd();
+const mimeWord = s => /^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64utf8(s)}?=`;
+const mailAddr = v => { const s = String(v || '').trim(); return /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(s) ? s : ''; };
+async function emlBuild({ to, subject, text, files }) {
+  const B = 'b' + uid().replace(/[^\w]/g, '') + 'x';
+  const head = ['X-Unsent: 1', ...(to ? [`To: ${to}`] : []), `Subject: ${mimeWord(subject.replace(/[\r\n]+/g, ' '))}`, 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B}"`];
+  const parts = [`--${B}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(b64utf8(text.replace(/\r?\n/g, '\r\n')))}`];
+  for (const f of files) { const n = mimeWord(f.name.replace(/["\r\n]/g, '')); parts.push(`--${B}\r\nContent-Type: ${f.type}; name="${n}"\r\nContent-Disposition: attachment; filename="${n}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(await b64blob(f.blob))}`); }
+  return head.join('\r\n') + '\r\n\r\n' + parts.join('\r\n') + `\r\n--${B}--\r\n`;
+}
+
+// ---------- Texte ----------
+function mailSig() { const s = state.settings; return ['Mit freundlichen Grüßen', s.owner, s.company, s.phone, s.email].filter(Boolean).join('\n'); }
+const mailHello = c => c && c.contact ? `Guten Tag ${c.contact},` : 'Guten Tag,';
+function mailDraft(kind, o, inv, dun) {
+  const c = cust(o.customerId), firm = state.settings.company ? ` – ${state.settings.company}` : '';
+  if (kind === 'offer') { const of = o.offer; return { subject: `Angebot ${of.number}: ${o.title}${firm}`, text: `${mailHello(c)}\n\nanbei erhalten Sie unser Angebot ${of.number} für „${o.title}“${of.validUntil ? `, gültig bis ${fmtD(of.validUntil)}` : ''}.\nBei Fragen melden Sie sich gerne.\n\n${mailSig()}` }; }
+  const k = invCalc(inv);
+  if (kind === 'dun') return { subject: `${DUN_LABEL[dun.level]} zur Rechnung ${inv.number}${firm}`, text: `${mailHello(c)}\n\nunsere Rechnung ${inv.number} vom ${fmtD(inv.date)} ist leider noch offen (${eur(k.open)}). Anbei erhalten Sie die ${DUN_LABEL[dun.level]}.\nBitte überweisen Sie den Betrag bis zum ${fmtD(dun.due)}. Sollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, betrachten Sie es bitte als gegenstandslos.\n\n${mailSig()}` };
+  return { subject: `${inv.kind} ${inv.number}: ${o.title}${firm}`, text: `${mailHello(c)}\n\nanbei erhalten Sie unsere ${inv.kind} ${inv.number} über ${eur(k.due)}${inv.dueDate ? `, zahlbar bis zum ${fmtD(inv.dueDate)}` : ''}.\n\n${mailSig()}` };
+}
+const MAIL_WAYS = [['eml', 'E-Mail-Entwurf öffnen (Outlook, Windows Mail, Thunderbird)'], ['mailto', 'PDF speichern und Mailprogramm öffnen (Anhang selbst einfügen)']];
+
+// ---------- Ablauf ----------
+// d: { order, inv?, kind: 'offer' | 'inv' }
+ACTIONS['mail-send'] = async d => {
+  const o = ord(d.order); if (!o) return;
+  const inv = d.inv ? o.invoices.find(x => x.id === d.inv) : null;
+  if (d.kind === 'offer' && (!o.offer || !o.offer.items.length)) throw new Error('Das Angebot enthält noch keine Positionen.');
+  if (d.kind === 'inv' && (!inv || !invIssued(inv))) throw new Error('Erst „Rechnung stellen“ – Entwürfe werden nicht verschickt.');
+  const c = cust(o.customerId), touch = TOUCH() && !!navigator.canShare, dunLast = inv && inv.dunning.length ? inv.dunning[inv.dunning.length - 1] : null;
+  const xrOk = inv && !xrechnungProblems(o, inv).length, way0 = localStorage.getItem(APP_ID + '_mailway') || 'eml';
+  const first = d.kind === 'inv' && dunLast && inv.status === 'Gestellt' ? 'dun' : d.kind;
+  const dr = mailDraft(first, o, inv, dunLast);
+  const r = await modal({ title: 'Per E-Mail senden', submit: touch ? 'Weiter' : 'E-Mail erstellen', wide: true, body: html`
+    <div class="fields">
+      ${d.kind === 'inv' && dunLast ? html`<div class="full"><label for="ml-doc">Dokument</label><select id="ml-doc" name="doc" data-change="mail-doc" data-order="${o.id}" data-inv="${inv.id}"><option value="dun" ${first === 'dun' ? 'selected' : ''}>${DUN_LABEL[dunLast.level]} vom ${fmtD(dunLast.date)}</option><option value="inv" ${first === 'inv' ? 'selected' : ''}>${inv.kind} ${inv.number}</option></select></div>` : ''}
+      <div class="full"><label for="ml-to">An</label><input id="ml-to" name="to" type="email" value="${(c && c.email) || ''}" placeholder="E-Mail-Adresse des Kunden" autocomplete="off"></div>
+      <div class="full"><label for="ml-s">Betreff</label><input id="ml-s" name="subject" maxlength="200" value="${dr.subject}"></div>
+      <div class="full"><label for="ml-t">Text</label><textarea id="ml-t" name="text" rows="9" maxlength="5000">${dr.text}</textarea></div>
+      ${inv ? html`<div class="full"><label class="check plain"><input type="checkbox" name="xml" ${xrOk ? '' : 'disabled'} ${xrOk && (inv.buyer && inv.buyer.business) ? 'checked' : ''}><span>E-Rechnung (XRechnung) zusätzlich anhängen${xrOk ? ' – für Firmen und Behörden' : ' – noch nicht möglich: ' + xrechnungProblems(o, inv)[0]}</span></label></div>` : ''}
+      ${touch ? '' : html`<div class="full"><label for="ml-w">So öffnen</label><select id="ml-w" name="way">${MAIL_WAYS.map(([k, l]) => html`<option value="${k}" ${k === way0 ? 'selected' : ''}>${l}</option>`)}</select></div>`}
+    </div>
+    <p class="hint">Die E-Mail geht über Ihr eigenes Mailprogramm und Ihre Adresse – die App verschickt nichts über einen Server.${c && !c.email ? ' Tipp: Die E-Mail-Adresse beim Kunden speichern, dann ist sie beim nächsten Mal schon da.' : ''}</p>`,
+    validate: x => { const to = String(x.to || '').trim(); if (to && !mailAddr(to)) throw new Error('Bitte eine gültige E-Mail-Adresse eingeben (oder leer lassen).'); if (!touch && x.way === 'eml' && !to) throw new Error('Für den E-Mail-Entwurf bitte die E-Mail-Adresse eingeben.'); return { ...x, to }; } });
+  if (!r) return;
+  const doc = d.kind === 'offer' ? 'offer' : (r.doc || 'inv'), dun = doc === 'dun' ? dunLast : null;
+  if (!touch) localStorage.setItem(APP_ID + '_mailway', r.way || 'eml');
+  toast('PDF wird erstellt …', 'info');
+  const pdf = await renderPdf(d.kind === 'offer' ? offerDoc(o) : invDoc(o, inv, dun || undefined));
+  const files = [{ name: pdf.name, blob: pdf.blob, type: 'application/pdf' }];
+  if (inv && r.xml && xrOk) files.push({ name: `${inv.number}_XRechnung.xml`, blob: new Blob([xrechnungXml(o, inv)], { type: 'application/xml' }), type: 'application/xml' });
+  const done = () => {
+    if (d.kind === 'offer') { if (o.offer.status === 'Entwurf') { o.offer.status = 'Versendet'; o.offer.sentAt = nowISO(); } audit('Angebot per E-Mail', o.offer.number); }
+    else { if (!inv.sentAt) inv.sentAt = nowISO(); audit((dun ? DUN_LABEL[dun.level] : inv.kind) + ' per E-Mail', inv.number); }
+    persist(); rerender();
+  };
+  if (touch) {
+    const fl = files.map(f => new File([f.blob], f.name, { type: f.type }));
+    if (!navigator.canShare({ files: fl })) throw new Error('Dieses Gerät kann keine Dateien an die Mail-App übergeben. Bitte „Drucken / PDF“ nutzen.');
+    // Teilen braucht einen frischen Tipp – deshalb ein zweiter, kurzer Schritt
+    const sent = await modal({ title: 'Bereit zum Senden', submit: 'Mail-App öffnen', body: html`<p>${files.map(f => f.name).join(' + ')}</p>${r.to ? html`<p class="small">An: <strong>${r.to}</strong> <button type="button" class="btn small" data-act="mail-copy" data-v="${r.to}">Adresse kopieren</button></p><p class="hint">Im Teilen-Menü Ihre Mail-App wählen. Die Adresse ggf. einfügen – Betreff und Text werden übernommen.</p>` : ''}`,
+      validate: async () => { try { await navigator.share({ files: fl, title: r.subject, text: r.text }); return true; } catch (e) { if (e && e.name === 'AbortError') return false; throw e; } } });
+    if (sent) { done(); toast('Übergeben an die Mail-App.'); }
+    return;
+  }
+  if ((r.way || 'eml') === 'eml') {
+    const eml = await emlBuild({ to: r.to, subject: r.subject, text: r.text, files });
+    download(pdf.name.replace(/\.pdf$/i, '') + '.eml', eml, 'message/rfc822'); done();
+    toast('E-Mail-Entwurf gespeichert – die Datei öffnen (Download-Leiste), Ihr Mailprogramm zeigt die fertige E-Mail mit Anhang. Nur noch „Senden“.', 'ok');
+  } else {
+    for (const f of files) download(f.name, f.blob, f.type);
+    location.href = `mailto:${encodeURIComponent(r.to || '')}?subject=${encodeURIComponent(r.subject)}&body=${encodeURIComponent(r.text + '\n\n(Anhang: ' + files.map(f => f.name).join(', ') + ')')}`;
+    done(); toast('PDF gespeichert – bitte im Mailprogramm als Anhang einfügen (Ordner „Downloads“).', 'ok');
+  }
+};
+// Dokumentwahl (Rechnung / Mahnung) passt Betreff und Text an
+CHANGES['mail-doc'] = el => { const o = ord(el.dataset.order), inv = o && o.invoices.find(x => x.id === el.dataset.inv); if (!inv) return;
+  const dr = mailDraft(el.value === 'dun' ? 'dun' : 'inv', o, inv, inv.dunning[inv.dunning.length - 1]); const s = $('#ml-s'), t = $('#ml-t'); if (s) s.value = dr.subject; if (t) t.value = dr.text; };
+ACTIONS['mail-copy'] = async d => { try { await navigator.clipboard.writeText(d.v); toast('Adresse kopiert.'); } catch { toast(d.v, 'info'); } };
 
 // ---- 99_boot.js ----
 // ===================== Start =====================
