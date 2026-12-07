@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oZ3g6UmyfK60SUqS/Lqm+RoPMN47Yw67TMhRquAlA1c='; style-src 'sha256-OWTZB6OPE3edwI/UAjoEDyc9VvskZSuOaK76NSwuLUU='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co https://photon.komoot.io https://routing.openstreetmap.de; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bI4aSgO7I5K5xz0dKqy2Cuh2P0sivfBP3/Ag/oPuL4o='; style-src 'sha256-GjctXS4pVNsW0CLC3wE9O0DS07wCZ0m+g63UbrNEROo='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co https://photon.komoot.io https://routing.openstreetmap.de; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -772,6 +772,14 @@ th.num .th-sort{flex-direction:row-reverse}
 .otabs{scrollbar-width:none}
 .otabs::-webkit-scrollbar{display:none;width:0;height:0}
 .check-row{display:flex;flex-wrap:wrap;gap:6px 18px}
+/* Einheitliche Feldhöhe: Safari (Mac) zeichnet <select> sonst flach in Systemgröße und ignoriert Höhe/Abstand – eigener Pfeil, gleiche Höhe wie Eingabefelder */
+select:not([multiple]):not([size]){-webkit-appearance:none;appearance:none;padding-right:36px!important;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%)!important;background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%!important;background-size:5px 5px,5px 5px!important;background-repeat:no-repeat!important;line-height:1.3;text-overflow:ellipsis}
+select:not([multiple]):not([size]):disabled{opacity:.7}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{min-height:42px;box-sizing:border-box}
+input[type=date],input[type=time],input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;line-height:1.3;min-width:0}
+.unit-conds select,.sort-sel select{padding-top:8px;padding-bottom:8px;font-size:inherit}
+@media (max-width:720px){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select{min-height:46px}}
+.inline-input .btn,.inline-form .btn{min-height:42px}
 </style>
 </head>
 <body class="gated">
@@ -795,7 +803,7 @@ th.num .th-sort{flex-direction:row-reverse}
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.46', build: '2026-12-07', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.47', build: '2026-12-07', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
