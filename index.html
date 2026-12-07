@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DVVw9FVMREL8abgxtVA0DEvzRpHpFw8hQW2/5nFwF6Q='; style-src 'sha256-kFoU9jCUcl+upuad04gHHsIUXbtvhXoRrcPUpbrUppw='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4EYvRB+V2g9zusu+ydVDZhUTbLqC7XfOFyA+esEdh0g='; style-src 'sha256-kFoU9jCUcl+upuad04gHHsIUXbtvhXoRrcPUpbrUppw='; img-src 'self' data: blob:; connect-src 'self' https://whvisvecfcaicujadtkn.supabase.co; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f151c">
@@ -766,7 +766,7 @@ tr.q td{font-weight:600;border-top:1px solid var(--line,#ccc)}.ok-text{color:var
 (() => {
 // ---- 01_core.js ----
 // ===================== Konfiguration =====================
-const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.32', build: '2026-12-07', stage: '' });
+const APP = Object.freeze({ name: 'HandwerkerPilot', version: '1.0.33', build: '2026-12-07', stage: '' });
 // Herstellerangaben (CRA Anhang II)
 const VENDOR = Object.freeze({
   name: 'Stephan Zander',
@@ -1230,6 +1230,7 @@ function renderView() {
   render('#view', html`${licLocked() ? licenseBanner() : ''}${ROUTES[name](arg)}`);
   keepTabInView(tabsX);
   document.title = `${TITLES[name] || ''} · HandwerkerPilot`;
+  if (isWorker()) { if (RO_ROUTES.has(name)) roLock($('#view')); const tb = $('#view .otab-body'); if (tb && RO_TABS.has(tb.dataset.tab)) roLock(tb); }
   afterRender(); applyCoLogo();
   if (name === 'settings') { renderStorageInfo(); renderTeamBox(); }
   if (name === 'backup') { renderSnapshotBox(); renderAutoVersions(); renderAutoFolder(); }
@@ -1504,7 +1505,7 @@ ROUTES.dashboard = () => {
   ${abBanner()}${backupDue() ? html`<div class="alert warn"><p><strong>Backup empfohlen:</strong> ${st.settings.lastBackupAt ? `Die letzte Sicherung ist ${daysSince(st.settings.lastBackupAt)} Tage alt.` : 'Es wurde noch kein Backup erstellt.'} Ihre Daten liegen nur auf diesem Gerät.</p><button class="btn small" data-go="backup">Jetzt sichern</button></div>` : ''}
   ${accountBanner()}${licLocked() ? '' : licenseBanner()}${demoBanner()}${reminderCard()}${onlineDashCard()}${isEmpty ? html`<section class="card"><h2>Willkommen bei HandwerkerPilot 👋</h2><p class="muted">In drei Schritten startklar:</p><ol class="steps"><li><a href="#/settings">Betriebsdaten eintragen</a> – erscheinen auf Ausdrucken und Berichten.</li><li><a href="#/customers">Ersten Kunden anlegen</a>.</li><li>Einen Auftrag anlegen und Checkliste, Aufgaben und Fotos zuordnen.</li></ol><p class="small muted">Zu viele Funktionen? Unter <a href="#/settings">Einstellungen</a> gibt es einen <strong>Einfach-Modus</strong> und die Auswahl Ihrer <strong>Gewerke</strong>.</p><div class="row-actions"><button class="btn primary" data-act="customer-new">${icon('plus')} Ersten Kunden anlegen</button><button class="btn ghost" data-act="demo-load">Mit Beispieldaten ausprobieren</button></div></section>` : ''}
   <div class="metrics">${metric('Aktive Baustellen', active.length, 'sites', false, 'Baustellen ansehen')}${metric('Offene Angebote / pausiert', planned.length, 'orders', false, 'Aufträge ansehen')}${metric('Offene Aufgaben', open.length, 'tasks', false, 'Aufgaben ansehen')}${metric('Überfällige Aufgaben', over.length, 'tasks', over.length > 0, 'Jetzt prüfen')}</div>
-  <div class="metrics">${isWorker() ? stat('Kunden', st.customers.length) : metric('Kunden', st.customers.length, 'customers', false, 'Kunden ansehen')}${metric('Offene Checklisten', cls.length, 'checklists', false, 'Checklisten ansehen')}${metric('Termine nächste 7 Tage', events.length, 'plan', false, 'Wochenplan ansehen')}${metric('Abgeschlossene Aufträge', done.length, 'orders', false, 'Erledigte ansehen', 'Erledigt')}</div>
+  <div class="metrics">${!can('customers') ? stat('Kunden', st.customers.length) : metric('Kunden', st.customers.length, 'customers', false, 'Kunden ansehen')}${metric('Offene Checklisten', cls.length, 'checklists', false, 'Checklisten ansehen')}${metric('Termine nächste 7 Tage', events.length, 'plan', false, 'Wochenplan ansehen')}${metric('Abgeschlossene Aufträge', done.length, 'orders', false, 'Erledigte ansehen', 'Erledigt')}</div>
   ${dashExtras()}
   <div class="grid2">
     <section class="card"><div class="card-head"><h2>Nächste Termine</h2><span class="badge">7 Tage</span></div>${events.length ? events.slice(0, 8).map(ev => html`<div class="dash-row"><div>${ev.o ? html`<a href="#/order/${ev.o.id}">${ev.o.title}</a><div class="muted small">${custName(ev.o)} · ${ev.label}</div>` : html`<strong>${ev.task.text}</strong><div class="muted small">${ev.label}</div>`}</div><span class="badge">${fmtD(ev.d)}</span></div>`) : html`<p class="muted">Keine Termine in den nächsten 7 Tagen.</p>`}</section>
@@ -2670,7 +2671,7 @@ ROUTES.order = arg => {
   <div class="actions"><label class="sr-only" for="ost">Status ändern</label><select id="ost" data-change="order-status" data-id="${o.id}">${STATUS.map(s => html`<option ${s === o.status ? 'selected' : ''}>${s}</option>`)}</select>
   ${isWorker() ? '' : html`<button class="btn" data-act="order-edit" data-id="${o.id}">${icon('edit')} Bearbeiten</button><button class="btn" data-act="appt-send" data-order="${o.id}" title="${o.confirmedAt ? 'Termin gesendet am ' + fmtDT(o.confirmedAt) : 'Termin an Kunden senden'}">${icon('calendar')} Termin senden${o.confirmedAt ? ' ✓' : ''}</button>`}<button class="btn" data-act="order-print" data-id="${o.id}">${icon('printer')} Auftragsbericht</button>${isWorker() ? '' : html`<button class="btn ghost" data-act="order-del" data-id="${o.id}" aria-label="Auftrag löschen" title="Auftrag löschen">${icon('trash')}</button>`}</div></div>
   <nav class="otabs" aria-label="Bereiche des Auftrags">${OTABS.filter(t => tabAllowed(t[0])).map(([k, l]) => html`<a href="#/order/${o.id}${k ? '/' + k : ''}" class="${k === T ? 'active' : ''}" ${k === T ? raw('aria-current="page"') : ''}>${l}${counts[k] ? html` <span class="count">${counts[k]}</span>` : ''}</a>`)}</nav>
-  <div id="save-alert"></div>${body}`;
+  <div id="save-alert"></div><div class="otab-body" data-tab="${T}">${body}</div>`;
 };
 function orderOverview(o) {
   const c = cust(o.customerId), tasks = sortTasks(state.tasks.filter(t => t.orderId === o.id)), openN = tasks.filter(t => !t.done).length;
@@ -2679,7 +2680,7 @@ function orderOverview(o) {
     <section class="card"><h2>Auftragsdaten</h2><dl class="dl"><dt>Kunde</dt><dd>${c ? html`<a href="#/customer/${c.id}">${c.name}</a>${c.phone ? html` · <a href="${telHref(c.phone)}">${c.phone}</a>` : ''}` : o.cName ? html`${o.cName}${o.cPhone ? html` · <a href="${telHref(o.cPhone)}">${o.cPhone}</a>` : ''}` : '–'}</dd><dt>Baustelle</dt><dd>${o.address || '–'}</dd><dt>Zeitraum</dt><dd>${o.start ? fmtD(o.start) : 'offen'} – ${o.end ? fmtD(o.end) : 'offen'}</dd><dt>Priorität</dt><dd>${o.priority}</dd>${isWorker() ? '' : html`<dt>Auftragswert netto</dt><dd>${o.value ? eur(o.value) : '–'}</dd>`}<dt>Leistungsumfang</dt><dd class="prewrap">${o.description || '–'}</dd><dt>Angelegt</dt><dd>${fmtDT(o.createdAt)}</dd></dl></section>
     <section class="card"><h2>Auf einen Blick</h2>
       <div class="kv"><span>Aufmaß</span><a href="#/order/${o.id}/aufmass">${o.rooms.length ? `${o.rooms.length} Räume · Wand ${fmtN(tot.wall)} m² · Boden ${fmtN(tot.floor)} m²` : 'noch nicht erfasst'}</a></div>
-      ${isWorker() ? '' : html`<div class="kv"><span>Angebot</span><a href="#/order/${o.id}/angebot">${o.offer ? `${o.offer.number} · ${o.offer.status} · ${eur(oc.net)} netto` : 'noch nicht erstellt'}</a></div>`}
+      ${!can('prices') ? '' : html`<div class="kv"><span>Angebot</span><a href="#/order/${o.id}/angebot">${o.offer ? `${o.offer.number} · ${o.offer.status} · ${eur(oc.net)} netto` : 'noch nicht erstellt'}</a></div>`}
       <div class="kv"><span>Stunden (Ist / Plan)</span><a href="#/order/${o.id}/zeiten">${fmtH(ist)}${plan ? ' / ' + fmtH(plan) : ''}</a></div>
       ${plan ? progress(pct(ist, plan), ist > plan ? '' : 'gold') : ''}
       <div class="kv"><span>Offene Mängel</span><a href="#/order/${o.id}/abnahme">${openDef}</a></div>
@@ -3346,9 +3347,23 @@ const myRole = () => cloudOn() ? cloud.role : 'local';
 const isWorker = () => myRole() === 'mitarbeiter';
 const isOffice = () => cloudOn() && !isWorker();
 const isChef = () => myRole() === 'chef';
+// Feine Rechte für die Rolle Mitarbeiter (Chef/Büro dürfen alles). Der Server setzt sie durch (memberships.perms):
+// ohne Recht liefert er die Datensätze gar nicht erst aus – Preise stehen in eigenen Datensätzen.
+const PERMS = [
+  ['orders_all', 'Alle Aufträge sehen', 'sonst nur die zugewiesenen'],
+  ['customers', 'Kunden & Ansprechpartner', 'Kundenliste mit Telefon, E-Mail und Adresse (nur ansehen)'],
+  ['prices', 'Preise, Angebote & Rechnungen', 'Beträge, Material- und Leistungspreise, Angebote und Rechnungen (nur ansehen)']
+];
+const PERM_KEYS = PERMS.map(p => p[0]);
+const sanPerms = v => Object.fromEntries(PERM_KEYS.filter(k => v && v[k] === true).map(k => [k, true]));
+const can = k => !isWorker() || !!(cloud && cloud.perms && cloud.perms[k]);
 const WORKER_HIDDEN = new Set(['offers', 'customers', 'customer', 'catalog', 'exports', 'backup', 'invoices']);
-const routeAllowed = name => (!isWorker() || !WORKER_HIDDEN.has(name)) && featRoute(name);
-const tabAllowed = tab => (!isWorker() || !['angebot', 'online', 'material', 'rechnung'].includes(tab)) && featTab(tab);
+const WORKER_NEEDS = { offers: 'prices', catalog: 'prices', invoices: 'prices', customers: 'customers', customer: 'customers', angebot: 'prices', rechnung: 'prices', material: 'prices' };
+const workerMay = name => !WORKER_NEEDS[name] || can(WORKER_NEEDS[name]);
+const routeAllowed = name => (!isWorker() || !WORKER_HIDDEN.has(name) || (WORKER_NEEDS[name] && can(WORKER_NEEDS[name]))) && featRoute(name);
+const tabAllowed = tab => (!isWorker() || !['angebot', 'online', 'material', 'rechnung'].includes(tab) || (WORKER_NEEDS[tab] && can(WORKER_NEEDS[tab]))) && featTab(tab);
+// Nur-Ansicht für Mitarbeiter: Bereiche, die sie sehen, aber nicht ändern dürfen
+const RO_ROUTES = new Set(['offers', 'catalog', 'invoices', 'customers', 'customer']), RO_TABS = new Set(['angebot', 'rechnung', 'material']);
 const navItems = () => NAV.filter(n => !n || routeAllowed(n[0]));
 
 class CloudError extends Error { constructor(kind, msg, status, code) { super(msg || kind); this.kind = kind; this.status = status || 0; this.code = code || ''; } }
@@ -3480,6 +3495,19 @@ const DEVICE_SETTINGS = ['autoLockMin', 'backupDays', 'lastBackupAt'];
 const CORE = ['id', 'number', 'title', 'type', 'status', 'priority', 'address', 'start', 'end', 'description', 'checklist', 'plannedHours', 'rooms', 'diary', 'defects', 'timesheets', 'apptTime', 'remindedFor', 'confirmedAt', 'createdAt', 'updatedAt'];
 const OFFICE = ['customerId', 'value', 'offer', 'materials', 'bought', 'acceptance', 'invoices'];
 const KORD = { settings: 0, catalog: 1, customer: 2, order: 3, office: 4, task: 5, time: 6, photo: 7, ledger: 10 };
+// Für Mitarbeiter nur lesbar (je nach Recht): nie hochladen, nie als „hier gelöscht“ werten
+const RO_KINDS = new Set(['settings', 'catalog', 'customer', 'office', 'ledger', 'gearpub']);
+const roKind = k => !isOffice() && RO_KINDS.has(k);
+// Bereich nur ansehen: alle Eingaben und Knöpfe außer Suchen, Filtern, Blättern und Drucken sperren
+function roLock(root) {
+  if (!root || root.querySelector(':scope > .ro-hint')) return;
+  root.querySelectorAll('button[data-act], a[data-act], input, select, textarea').forEach(el => {
+    const k = el.dataset.act || el.dataset.change || el.dataset.input || '';
+    if (el.type === 'search' || /(^|-)(q|s|cat|filter|tab|print|pdf|scan|open|goto|more|close|toggle)$|^nav-|^inv-scan$|^gear-tab|-print$|-pdf$|^print-|^pv-/.test(k)) return;
+    if (el.tagName === 'A') { el.removeAttribute('data-act'); el.removeAttribute('href'); } else el.disabled = true;
+  });
+  root.insertAdjacentHTML('afterbegin', '<p class="ro-hint small muted">🔒 Nur ansehen – Änderungen macht das Büro.</p>');
+}
 const PHOTO_META = ['id', 'orderId', 'category', 'note', 'name', 'date', 'size'];
 const pick = (o, keys) => { const r = {}; for (const k of keys) r[k] = o[k] === undefined ? null : o[k]; return r; };
 async function extract() {
@@ -3581,15 +3609,15 @@ function syncEmployees() {
 
 // ---------- Abgleich ----------
 async function refreshMembers() {
-  const rows = await api(`memberships?company_id=eq.${cloud.cid}&select=user_id,role,active,name_enc,created_at&order=created_at`);
+  const rows = await api(`memberships?company_id=eq.${cloud.cid}&select=user_id,role,active,perms,name_enc,created_at&order=created_at`);
   const list = [];
-  for (const m of rows) list.push({ id: m.user_id, role: m.role, active: m.active, name: m.name_enc ? await decName(m.name_enc) : 'Unbekannt', since: m.created_at });
+  for (const m of rows) list.push({ id: m.user_id, role: m.role, active: m.active, perms: sanPerms(m.perms), name: m.name_enc ? await decName(m.name_enc) : 'Unbekannt', since: m.created_at });
   const me = list.find(m => m.id === cloud.uid);
   if (!me || !me.active) { cloud.revoked = true; await cloudPersist(); throw new CloudError('revoked', 'Ihr Zugang zu diesem Betrieb wurde beendet oder pausiert. Bitte wenden Sie sich an Ihren Chef.'); }
   cloud.revoked = false;
-  const roleChanged = me.role !== cloud.role, msig = l => l.map(m => [m.id, m.role, m.active, m.name].join()).join('|');
+  const roleChanged = me.role !== cloud.role || JSON.stringify(me.perms) !== JSON.stringify(cloud.perms || {}), msig = l => l.map(m => [m.id, m.role, m.active, m.name].join()).join('|');
   const membersChanged = msig(list) !== msig(cloud.members);
-  cloud.members = list; cloud.role = me.role; cloud.name = me.name;
+  cloud.members = list; cloud.role = me.role; cloud.perms = me.perms; cloud.name = me.name;
   const as = await api(isOffice() ? `assignments?company_id=eq.${cloud.cid}&select=order_id,user_id` : `assignments?company_id=eq.${cloud.cid}&user_id=eq.${cloud.uid}&select=order_id,user_id`);
   const sig = as.map(a => a.order_id + a.user_id).sort().join();
   const assignChanged = sig !== (cloud.assign || []).map(a => a.order_id + a.user_id).sort().join();
@@ -3622,6 +3650,7 @@ async function pull(full) {
     const rec = cloud.recs[row.id], L = loc.get(row.id), D = row.plain, dh = hashOf(D);
     const lid = row.kind === 'office' ? D.orderId : D.id;
     if (row.deleted) { if (L) { applyDel(row.kind, lid); changed = true; } cloud.recs[row.id] = { h: '', u: row.updated_at, k: row.kind, i: lid, d: 1 }; continue; }
+    if (roKind(row.kind)) { if (applyPut(row.kind, D)) changed = true; cloud.recs[row.id] = { h: dh, u: row.updated_at, k: row.kind, i: lid }; continue; }
     const lh = L ? hashOf(L.data) : null;
     if (!L && rec && !rec.d) { rec.u = row.updated_at; continue; } // hier gelöscht – wird gleich hochgeladen
     if (L && lh === dh) { cloud.recs[row.id] = { h: dh, u: row.updated_at, k: row.kind, i: lid }; continue; }
@@ -3645,7 +3674,7 @@ async function push() {
     if (rec && rec.rej === h) { rejected++; continue; }
     (rec ? patches : posts).push({ r, x, h });
   }
-  for (const [r, rec] of Object.entries(cloud.recs)) if (!rec.d && !loc.has(r)) patches.push({ r, x: null, h: '' });
+  for (const [r, rec] of Object.entries(cloud.recs)) if (!rec.d && !loc.has(r) && !roKind(rec.k)) patches.push({ r, x: null, h: '' });
   const ord2 = a => a.sort((p, q) => (p.x ? KORD[p.x.kind] : 9) - (q.x ? KORD[q.x.kind] : 9));
   ord2(posts); ord2(patches);
   const done = (it, row) => { cloud.recs[it.r] = { h: it.h, u: row.updated_at, k: it.x.kind, i: it.x.kind === 'office' ? it.x.data.orderId : it.x.data.id }; };
@@ -3987,11 +4016,22 @@ async function renderTeamBox() {
     for (const i of invites) i.name = i.name_enc ? await decName(i.name_enc) : '';
     const ROLE_OPTS = m => html`<label class="sr-only" for="mr-${m.id}">Rolle von ${m.name}</label><select id="mr-${m.id}" data-change="member-role" data-id="${m.id}">${Object.entries(ROLES).map(([k, l]) => html`<option value="${k}" ${k === m.role ? 'selected' : ''}>${l}</option>`)}</select>`;
     const rh = await recoveryHint();
-    render(host, html`${rh}<div class="list">${cloud.members.map(m => html`<div class="item"><div class="item-main"><strong>${m.name}${m.id === cloud.uid ? ' (Sie)' : ''}</strong><span class="small muted">${ROLES[m.role]} · ${ROLE_INFO[m.role]}${m.active ? '' : ' · pausiert'}</span></div>
-      <div class="item-meta">${isChef() && m.id !== cloud.uid ? html`${ROLE_OPTS(m)}<button class="btn small ghost" data-act="member-reset" data-id="${m.id}" title="Link zum Zurücksetzen des Passworts erzeugen">Passwort zurücksetzen</button><button class="btn small ghost" data-act="member-active" data-id="${m.id}">${m.active ? 'Pausieren' : 'Aktivieren'}</button><button class="icon-btn" data-act="member-del" data-id="${m.id}" aria-label="${m.name} entfernen" title="Aus dem Betrieb entfernen">${icon('trash')}</button>` : html`<span class="badge">${ROLES[m.role]}</span>`}</div></div>`)}</div>
+    render(host, html`${rh}<div class="list">${cloud.members.map(m => html`<div class="item"><div class="item-main"><strong>${m.name}${m.id === cloud.uid ? ' (Sie)' : ''}</strong><span class="small muted">${ROLES[m.role]} · ${ROLE_INFO[m.role]}${permLine(m)}${m.active ? '' : ' · pausiert'}</span></div>
+      <div class="item-meta">${isChef() && m.id !== cloud.uid ? html`${ROLE_OPTS(m)}${m.role === 'mitarbeiter' ? html`<button class="btn small ghost" data-act="member-perms" data-id="${m.id}" title="Was darf ${m.name} sehen und ändern?">${icon('lock')} Rechte</button>` : ''}<button class="btn small ghost" data-act="member-reset" data-id="${m.id}" title="Link zum Zurücksetzen des Passworts erzeugen">Passwort zurücksetzen</button><button class="btn small ghost" data-act="member-active" data-id="${m.id}">${m.active ? 'Pausieren' : 'Aktivieren'}</button><button class="icon-btn" data-act="member-del" data-id="${m.id}" aria-label="${m.name} entfernen" title="Aus dem Betrieb entfernen">${icon('trash')}</button>` : html`<span class="badge">${ROLES[m.role]}</span>`}</div></div>`)}</div>
       ${invites.length ? html`<h3 class="mt">Offene Einladungen</h3><div class="list">${invites.map(i => html`<div class="item"><div class="item-main"><strong>${i.name || 'Einladung'}</strong><span class="small muted">${ROLES[i.role]} · gültig bis ${fmtDT(i.expires_at)}</span></div><div class="item-meta"><button class="icon-btn" data-act="invite-del" data-id="${i.id}" aria-label="Einladung zurückziehen" title="Zurückziehen">${icon('trash')}</button></div></div>`)}</div>` : ''}`);
   } catch (e) { render(host, html`<p class="small warn-text">${e.kind === 'offline' ? 'Teamliste nur mit Internetverbindung verfügbar.' : msgOf(e)}</p>`); }
 }
+const permLine = m => m.role !== 'mitarbeiter' ? '' : (() => { const on = PERMS.filter(p => m.perms && m.perms[p[0]]).map(p => p[1]); return on.length ? ' · darf: ' + on.join(', ') : ' · Grundrechte'; })();
+ACTIONS['member-perms'] = async d => {
+  const m = cloud.members.find(x => x.id === d.id); if (!m || !isChef()) return;
+  const r = await modal({ title: `Rechte von ${m.name}`, submit: 'Speichern', body: html`<p class="small muted">Immer erlaubt: zugewiesene Aufträge mit Ablauf, Checklisten und Notizen ansehen, abhaken, eigene Zeiten buchen, Fotos und Protokoll. Alles andere schalten Sie hier frei:</p>
+    <div class="radio-group">${PERMS.map(([k, l, t]) => html`<label class="check plain"><input type="checkbox" name="${k}" ${m.perms && m.perms[k] ? 'checked' : ''}><span><strong>${l}</strong> – ${t}</span></label>`)}</div>
+    <p class="hint">Die Rechte prüft der Server: Ohne Freigabe bekommt das Gerät des Mitarbeiters diese Daten gar nicht.</p>` });
+  if (!r) return; const perms = sanPerms(Object.fromEntries(PERM_KEYS.map(k => [k, !!r[k]])));
+  const rows = await api(`memberships?company_id=eq.${cloud.cid}&user_id=eq.${m.id}&select=perms`, { method: 'PATCH', body: { perms }, prefer: 'return=representation' });
+  if (!rows.length) throw new Error('Keine Berechtigung.');
+  m.perms = perms; audit('Rechte geändert', `${m.name}: ${PERMS.filter(p => perms[p[0]]).map(p => p[1]).join(', ') || 'Grundrechte'}`); persist(); toast(`Rechte von ${m.name} gespeichert. Sie gelten beim nächsten Abgleich auf dessen Gerät.`); renderTeamBox();
+};
 ACTIONS['invite-new'] = async () => {
   if (!syncOn() && !await syncEnable()) return;
   const r = await modal({ title: 'Person einladen', submit: 'Einladungslink erzeugen', body: html`<div class="fields"><div class="full"><label for="in-na">Name *</label><input id="in-na" name="name" required maxlength="100" placeholder="z. B. Max Mustermann"></div>
@@ -4079,7 +4119,7 @@ function assignCard(o) {
   const on = new Set(cloud.assign.filter(a => a.order_id === r).map(a => a.user_id));
   if (Date.now() - membersAt > 20000) setTimeout(() => cloudSync({ members: true }), 0); // Teamliste aktuell halten
   return html`<section class="card"><div class="card-head"><h2>${icon('users')} Team auf dieser Baustelle</h2><span class="badge">${on.size} zugewiesen</span></div>
-    ${workers.length ? html`<p class="muted small">Zugewiesene Mitarbeiter sehen diesen Auftrag mit Aufgaben, Checkliste, Aufmaß, Bautagebuch, Fotos und Mängeln und können ihre Zeiten darauf buchen. Preise und Kundendaten bleiben verborgen.</p>
+    ${workers.length ? html`<p class="muted small">Zugewiesene Mitarbeiter sehen diesen Auftrag mit Aufgaben, Checkliste, Aufmaß, Bautagebuch, Fotos und Mängeln und können ihre Zeiten darauf buchen. Preise und Kundendaten sehen sie nur, wenn Sie es unter Einstellungen → Team → „Rechte“ freigeben.</p>
     <div class="check-grid">${workers.map(m => html`<label class="check plain"><input type="checkbox" data-change="assign-toggle" data-order="${o.id}" data-id="${m.id}" ${on.has(m.id) ? 'checked' : ''}><span>${m.name}</span></label>`)}</div>`
     : html`<p class="muted small">Noch keine Mitarbeiter im Team. ${isChef() ? html`<a href="#/settings">Mitarbeiter einladen</a>` : 'Der Chef kann Mitarbeiter einladen.'}</p>`}</section>`;
 }
