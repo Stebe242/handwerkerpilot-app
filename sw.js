@@ -1,5 +1,5 @@
 // HandwerkerPilot Service Worker – Offline-Betrieb. Speichert nur die App-Dateien, keine Nutzerdaten.
-const CACHE = 'handwerkerpilot-1.0.77';
+const CACHE = 'handwerkerpilot-1.0.78';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -49,9 +49,13 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const go = (e.notification.data && e.notification.data.url) || '#/';
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+  // Ziel merken: iPhone/iPad liefern die Nachricht an eine ruhende App oft nicht aus und öffnen ohne „#…“.
+  // Die App liest das Ziel beim Start, beim Zurückkehren und nach dem Entsperren (pushGoCheck in 41_push.js).
+  e.waitUntil((async () => {
+    try { await (await caches.open('pushgo:' + self.registration.scope)).put('go', new Response(JSON.stringify({ go, at: Date.now() }))); } catch { /* egal */ }
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const c = list.find(x => x.url.startsWith(self.registration.scope));
     if (c) { c.postMessage({ go }); return c.focus(); }
     return self.clients.openWindow(new URL('./' + go, self.registration.scope).href);
-  }));
+  })());
 });
