@@ -1,5 +1,5 @@
 // HandwerkerPilot Service Worker – Offline-Betrieb. Speichert nur die App-Dateien, keine Nutzerdaten.
-const CACHE = 'handwerkerpilot-1.0.80';
+const CACHE = 'handwerkerpilot-1.0.81';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -26,15 +26,16 @@ self.addEventListener('fetch', e => {
   e.respondWith(caches.match(r).then(m => m || fetch(r)));
 });
 // Push-Benachrichtigungen: allgemeiner Text vom Server; der genaue Text („x“) ist mit dem Schlüssel des Betriebs verschlüsselt
-// und wird hier entschlüsselt (Schlüssel liegt nicht auslesbar in IndexedDB „handwerkerpilot-pushkeys“, abgelegt von der App).
+// und wird hier entschlüsselt (Schlüssel nur für Meldungstexte, abgeleitet vom Betriebsschlüssel, in IndexedDB „handwerkerpilot-pushkeys“, abgelegt von der App).
 async function pushText(x) {
   try {
     if (!x || typeof x.c !== 'string' || typeof x.iv !== 'string' || typeof x.ct !== 'string') return null;
     const db = await new Promise((res, rej) => { const r = indexedDB.open('handwerkerpilot-pushkeys', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const key = await new Promise((res, rej) => { const q = db.transaction('k').objectStore('k').get(x.c); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); db.close();
     if (!key) return null;
+    const k = key.raw ? await crypto.subtle.importKey('raw', key.raw, { name: 'AES-GCM' }, false, ['decrypt']) : key; // neu: Rohbytes (iPhone), alt: CryptoKey
     const u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(x.iv), additionalData: new TextEncoder().encode('push|' + x.c) }, key, u8(x.ct));
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(x.iv), additionalData: new TextEncoder().encode('push|' + x.c) }, k, u8(x.ct));
     const n = JSON.parse(new TextDecoder().decode(pt)); return n && typeof n === 'object' ? n : null;
   } catch { return null; }
 }
