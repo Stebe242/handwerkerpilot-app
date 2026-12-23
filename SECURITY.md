@@ -6,7 +6,7 @@ Hersteller: Stephan Zander, Königspfad 13, 52353 Düren · Website und Updates:
 
 | Version | Sicherheitsupdates |
 |---|---|
-| 1.0.x | ✅ bis 31.12.2031 |
+| 1.0.x | ✅ mindestens 5 Jahre ab Kauf, nicht kürzer als bis 31.12.2031 |
 | ältere Versionen (26.x und früher) | ❌ bitte auf 1.0 aktualisieren |
 
 ## Komponenten
