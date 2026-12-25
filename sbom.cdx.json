@@ -1,0 +1,213 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 3,
+  "metadata": {
+    "timestamp": "2026-12-25T08:24:48Z",
+    "component": {
+      "type": "application",
+      "bom-ref": "handwerkerpilot@1.0.84",
+      "name": "HandwerkerPilot",
+      "version": "1.0.84",
+      "description": "Web-App (eine HTML-Datei bzw. PWA) zur Auftrags-, Kunden- und Baustellenorganisation für Handwerksbetriebe, optional mit Ende-zu-Ende-verschlüsseltem Team-Abgleich.",
+      "supplier": {
+        "name": "Stephan Zander",
+        "address": {
+          "streetAddress": "Königspfad 13",
+          "postalCode": "52353",
+          "locality": "Düren",
+          "country": "DE"
+        },
+        "url": [
+          "https://stebe242.github.io/handwerkerpilot-app/"
+        ],
+        "contact": [
+          {
+            "name": "Stephan Zander",
+            "email": "st.zander@gmx.de"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3c9a1070e3af7d4bc1d44b20c0ceb334fa9272ca6d3d74d3f33fa278753d50cc"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "font:pilotsans",
+      "name": "PilotSans (Teilmenge von Liberation Sans)",
+      "version": "2.1.5",
+      "description": "Eingebettete Schrift für PDF/A-3-Rechnungen (ZUGFeRD); Teilmenge (Windows-1252), umbenannt, als Daten in der App enthalten (js/12_pdf_font.js).",
+      "supplier": {
+        "name": "Red Hat, Inc. (Liberation Fonts)",
+        "url": [
+          "https://github.com/liberationfonts/liberation-fonts"
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "copyright": "Digitized data copyright (c) 2010 Google Corporation; Copyright (c) 2012 Red Hat, Inc.",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/liberationfonts/liberation-fonts/releases"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pdf.js (pdfjs-dist, legacy build)",
+      "version": "6.5.438",
+      "purl": "pkg:npm/pdfjs-dist@6.5.438",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "supplier": {
+        "name": "Mozilla Foundation"
+      },
+      "bom-ref": "pkg:npm/pdfjs-dist@6.5.438"
+    },
+    {
+      "type": "library",
+      "name": "tesseract.js",
+      "version": "7.0.0",
+      "purl": "pkg:npm/tesseract.js@7.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "supplier": {
+        "name": "Naptha"
+      },
+      "bom-ref": "pkg:npm/tesseract.js@7.0.0"
+    },
+    {
+      "type": "library",
+      "name": "tesseract.js-core (LSTM, WebAssembly)",
+      "version": "7.0.0",
+      "purl": "pkg:npm/tesseract.js-core@7.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "supplier": {
+        "name": "Naptha"
+      },
+      "bom-ref": "pkg:npm/tesseract.js-core@7.0.0"
+    },
+    {
+      "type": "library",
+      "name": "tessdata deu/eng (best_int)",
+      "version": "4.0.0",
+      "purl": "pkg:github/tesseract-ocr/tessdata_best@4.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "supplier": {
+        "name": "tesseract-ocr"
+      },
+      "bom-ref": "pkg:github/tesseract-ocr/tessdata_best@4.0.0"
+    }
+  ],
+  "services": [
+    {
+      "bom-ref": "service:supabase",
+      "provider": {
+        "name": "Supabase Inc."
+      },
+      "name": "Supabase (Auth + PostgREST)",
+      "description": "Betriebs-Server für den optionalen Team-Abgleich. Projekt whvisvecfcaicujadtkn, Region eu-west-1 (Irland). Speichert nur Ende-zu-Ende-verschlüsselte Fachdaten.",
+      "endpoints": [
+        "https://whvisvecfcaicujadtkn.supabase.co/auth/v1",
+        "https://whvisvecfcaicujadtkn.supabase.co/rest/v1"
+      ],
+      "authenticated": true,
+      "x-trust-boundary": true,
+      "data": [
+        {
+          "flow": "bi-directional",
+          "classification": "Fachdaten (AES-256-GCM verschlüsselt)"
+        },
+        {
+          "flow": "outbound",
+          "classification": "Kontodaten: E-Mail-Adresse, abgeleitetes Anmeldegeheimnis"
+        },
+        {
+          "flow": "bi-directional",
+          "classification": "Metadaten: Rollen, Zuweisungen, Zeitstempel, Betriebsname"
+        }
+      ]
+    },
+    {
+      "name": "Photon (Adressvorschläge)",
+      "provider": {
+        "name": "komoot GmbH"
+      },
+      "endpoints": [
+        "https://photon.komoot.io"
+      ],
+      "data": [
+        {
+          "flow": "outbound",
+          "classification": "eingetippter Adresstext"
+        }
+      ]
+    },
+    {
+      "name": "OSRM (Routenberechnung)",
+      "provider": {
+        "name": "FOSSGIS e. V."
+      },
+      "endpoints": [
+        "https://routing.openstreetmap.de"
+      ],
+      "data": [
+        {
+          "flow": "outbound",
+          "classification": "Koordinaten Start/Ziel"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "handwerkerpilot@1.0.83",
+      "dependsOn": [
+        "font:pilotsans",
+        "service:supabase",
+        "pkg:npm/pdfjs-dist@6.5.438",
+        "pkg:npm/tesseract.js@7.0.0",
+        "pkg:npm/tesseract.js-core@7.0.0",
+        "pkg:github/tesseract-ocr/tessdata_best@4.0.0"
+      ]
+    },
+    {
+      "ref": "font:pilotsans",
+      "dependsOn": []
+    }
+  ]
+}
